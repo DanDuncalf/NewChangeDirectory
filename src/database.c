@@ -1229,6 +1229,29 @@ DriveData *db_adopt_drive(NcdDatabase *dst, const DriveData *src)
     return drv;
 }
 
+bool db_remove_drive(NcdDatabase *db, char letter)
+{
+    if (!db) return false;
+    db_make_mutable(db);
+    letter = (char)toupper((unsigned char)letter);
+    for (int i = 0; i < db->drive_count; i++) {
+        if (db->drives[i].letter != letter) continue;
+        free(db->drives[i].dirs);
+        free(db->drives[i].name_pool);
+        if (i + 1 < db->drive_count) {
+            memmove(&db->drives[i], &db->drives[i + 1],
+                    (size_t)(db->drive_count - i - 1) * sizeof(DriveData));
+        }
+        db->drive_count--;
+        /* Invalidate cached name index since database structure changed */
+        db->name_index_generation++;
+        /* Invalidate cached path map (P1.16) */
+        db_invalidate_path_map(db);
+        return true;
+    }
+    return false;
+}
+
 int db_load_all_drives_into(NcdDatabase *dst, DbLoadProgressFn progress, void *user_data)
 {
     if (!dst) return 0;

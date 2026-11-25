@@ -169,6 +169,13 @@ DriveData *db_find_drive(NcdDatabase *db, char letter);
  */
 DriveData *db_adopt_drive(NcdDatabase *dst, const DriveData *src);
 
+/*
+ * Remove a drive (and its dirs[] + name pool) from db.  Returns false if no
+ * drive with that letter is present.  Pair with db_adopt_drive() to replace
+ * a drive wholesale, e.g. when re-loading a per-drive file from disk.
+ */
+bool db_remove_drive(NcdDatabase *db, char letter);
+
 /* Progress callback for db_load_all_drives_into: index is 1-based. */
 typedef void (*DbLoadProgressFn)(char drive_letter, int index, int total, void *user_data);
 

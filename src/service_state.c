@@ -10,6 +10,7 @@
 #include <time.h>
 #include <stdio.h>
 #include <limits.h>
+#include <ctype.h>
 
 #if NCD_PLATFORM_WINDOWS
 #include <windows.h>
@@ -353,6 +354,68 @@ int service_state_db_change(ServiceState *state, bool add, const char *path) {
     }
     state_unlock(state);
     return rc;
+}
+
+bool service_state_db_reload_drive(ServiceState *state, char drive) {
+    if (!state) {
+        return false;
+    }
+    /* Validate the drive id: on Windows only A-Z are valid; on Linux
+     * letter 0 is the native-filesystem drive (/ paths), letters map
+     * to /mnt/<X>.  A zero byte is a real drive id there, not "missing". */
+#if NCD_PLATFORM_WINDOWS
+    if (!isalpha((unsigned char)drive)) {
+        return false;
+    }
+#else
+    if (drive != 0 && !isalpha((unsigned char)drive)) {
+        return false;
+    }
+#endif
+
+    /* Reject mutations during shutdown */
+    if (state->shutdown_requested) {
+        return false;
+    }
+
+    char path[MAX_PATH];
+    if (!ncd_platform_db_drive_path(drive, path, sizeof(path))) {
+        return false;
+    }
+    if (!platform_file_exists(path)) {
+        return false;
+    }
+
+    NcdDatabase *one = db_load_auto(path);
+    if (!one) {
+        return false;
+    }
+
+    state_lock(state);
+    if (!state->database) {
+        state->database = db_create();
+        state->database->last_scan = time(NULL);
+    }
+    /* Replace the drive wholesale with the on-disk version. */
+    db_remove_drive(state->database, drive);
+    bool ok = false;
+    for (int d = 0; d < one->drive_count; d++) {
+        if (db_adopt_drive(state->database, &one->drives[d])) {
+            ok = true;
+        }
+    }
+    /* Same load-time exclusion filtering as service_state_load_databases(). */
+    if (ok && state->metadata && state->metadata->exclusions.count > 0) {
+        db_filter_excluded(state->database, state->metadata);
+    }
+    if (ok) {
+        /* The drive now matches the disk file exactly: no dirty flag. */
+        state->mutation_count++;
+    }
+    state_unlock(state);
+
+    db_free(one);
+    return ok;
 }
 
 bool service_state_add_exclusion(ServiceState *state, const char *pattern) {

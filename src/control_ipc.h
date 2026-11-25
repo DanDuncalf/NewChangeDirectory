@@ -31,7 +31,7 @@ extern "C" {
 
 /* Application version - must match between client and service */
 #ifndef NCD_APP_VERSION
-#define NCD_APP_VERSION     "1.9"
+#define NCD_APP_VERSION     "1.10"
 #endif
 
 /* Build stamp — single source for all modules */
@@ -137,6 +137,12 @@ typedef struct {
  * service rejects them and the client falls back to its disk database. */
 #define NCD_META_UPDATE_DB_ADD_PATH     11 /* Add a directory (and missing ancestors) */
 #define NCD_META_UPDATE_DB_REMOVE_PATH  12 /* Remove a directory and its subtree */
+/* Sent by a client after a local subdirectory rescan (/r <path>) saved a
+ * per-drive database file directly to disk. The service reloads that drive
+ * from disk into its in-memory database and republishes the snapshot, so
+ * searches stop serving the pre-rescan snapshot and a later flush cannot
+ * overwrite the fresh file with stale data. Data: drive letter (1 char). */
+#define NCD_META_UPDATE_DB_RELOAD_DRIVE 13 /* Reload one drive's database from disk */
 
 /*
  * NcdSubmitMetadataPayload  --  SUBMIT_METADATA request

@@ -890,6 +890,7 @@ static const char *metadata_update_type_to_string(int type) {
         case NCD_META_UPDATE_ENCODING_SWITCH: return "ENCODING_SWITCH";
         case NCD_META_UPDATE_DB_ADD_PATH: return "DB_ADD_PATH";
         case NCD_META_UPDATE_DB_REMOVE_PATH: return "DB_REMOVE_PATH";
+        case NCD_META_UPDATE_DB_RELOAD_DRIVE: return "DB_RELOAD_DRIVE";
         default: return "UNKNOWN";
     }
 }
@@ -897,7 +898,8 @@ static const char *metadata_update_type_to_string(int type) {
 /* Agent database changes: they touch only the database snapshot. */
 static bool is_db_update_type(int update_type) {
     return update_type == NCD_META_UPDATE_DB_ADD_PATH ||
-           update_type == NCD_META_UPDATE_DB_REMOVE_PATH;
+           update_type == NCD_META_UPDATE_DB_REMOVE_PATH ||
+           update_type == NCD_META_UPDATE_DB_RELOAD_DRIVE;
 }
 
 static bool apply_metadata_update(ServiceState *state, int update_type,
@@ -1059,6 +1061,20 @@ static bool apply_metadata_update(ServiceState *state, int update_type,
                        path_buf, rc);
             success = (rc >= 0);
             publish_db = (rc > 0);
+            break;
+        }
+        case NCD_META_UPDATE_DB_RELOAD_DRIVE: {
+            /* Data: drive letter (1 char, optionally NUL-terminated). Sent by
+             * a client that saved a per-drive database file directly, e.g. a
+             * local subdirectory rescan (/r <path>). */
+            if (!data || data_len < 1) {
+                success = false;
+                break;
+            }
+            char drive = ((const char *)data)[0];
+            success = service_state_db_reload_drive(state, drive);
+            LOG_DETAIL("DB_RELOAD_DRIVE '%c' -> %d", drive, success);
+            publish_db = success;
             break;
         }
         default:

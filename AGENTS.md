@@ -305,7 +305,12 @@ and `--agent:query`/`--agent:complete`/`--agent:check` (limited to the target dr
 Agent writes (`mkdir`, `mkdirs`, `mv`, `rmdir`, `rmdirs`, `ln`) go to the service as
 `NCD_META_UPDATE_DB_ADD_PATH`/`DB_REMOVE_PATH` and the client does not touch the disk database: the service
 saves its in-memory database over the files (deferred flush), which would undo a direct disk write. `-d <file>`
-and runs without a service use the disk database. `ipc_service_exists()` answers without sleeping: with no
+and runs without a service use the disk database.
+Local rescans (`-r <path>` subdirectory scans, implicit/corrupt-db rebuilds) are the exception that DO write
+the per-drive files directly: afterwards the client sends `NCD_META_UPDATE_DB_RELOAD_DRIVE` per saved drive
+(`notify_service_drives_rescanned()` in `src/main.c`) so the service reloads that drive from disk
+(`service_state_db_reload_drive()` in `src/service_state.c`) and republishes its snapshot. Without this the
+service kept serving the pre-rescan snapshot and its next flush overwrote the fresh file with stale data. `ipc_service_exists()` answers without sleeping: with no
 pipe it checks the service instance mutex (Windows); on Linux a full listen backlog (`EAGAIN`) counts as running (the service is busy; the listen backlog is `SOMAXCONN`).
 Windows pipe I/O is overlapped on both ends (`pipe_io()` in `src/control_ipc_win.c`) and the service keeps a
 listening pipe instance open while it serves a client: no `PeekNamedPipe`/`Sleep` polling, which cost a ~15.6 ms
@@ -667,7 +672,7 @@ NCD maintains version compatibility between the client (`NewChangeDirectory.exe`
 | 1.3.x | 1.3.1 | 1.3.0 - 1.3.x |
 | 1.2.x | 1.2.0 | 1.2.0 - 1.3.x (forward compatible) |
 
-> **Note:** `{NCD_APP_VERSION}` refers to the value in `src/control_ipc.h` (currently `"1.6"`). The `.0` / `.x` suffixes produce full semver strings like `1.6.0` and `1.6.x`.
+> **Note:** `{NCD_APP_VERSION}` refers to the value in `src/control_ipc.h` (currently `"1.10"`). The `.0` / `.x` suffixes produce full semver strings like `1.10.0` and `1.10.x`.
 
 **Upgrade/Downgrade Procedures:**
 

@@ -157,6 +157,26 @@ try {
 
     Invoke-NcdAgentWriteReadTests -Mode "service"
 
+    Invoke-NcdTest "Subdirectory rescan is visible through the running service" {
+        # Regression: a client-side subdirectory rescan (ncd -r <path>) writes
+        # the drive database straight to disk while searches read the service's
+        # shared memory. The rescan must reach the service, or queries stay
+        # stale (and the service's next flush would overwrite the fresh file).
+        if ((Get-NcdServiceStatus) -ne "READY") { return "service not READY" }
+        $newDir = Join-Path $projects "subdir_rescan_svc"
+        Remove-Item $newDir -Recurse -Force -ErrorAction SilentlyContinue
+        New-Item -ItemType Directory -Force -Path $newDir | Out-Null
+        try {
+            $rs = Invoke-Ncd -Arguments @("-r", $projects) -TimeoutSeconds 60
+            if ($rs.ExitCode -ne 0) { return "rescan exit $($rs.ExitCode): $($rs.Output)" }
+            $q = Invoke-Ncd -Arguments @("--agent:query", "subdir_rescan_svc", "--limit", "1")
+            if ($q.StdOut -ine $newDir) { return "query got '$($q.Output)', expected '$newDir'" }
+            $true
+        } finally {
+            Remove-Item $newDir -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
     Invoke-NcdTest "Agent query/complete/check use the service (work with no disk database)" {
         # A standalone client reads the disk database; with it moved away only
         # the service can answer.

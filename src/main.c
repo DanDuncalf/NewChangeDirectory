@@ -4482,6 +4482,33 @@ static void service_rescan_progress_cb(char drive_letter, const char *current_pa
     ncd_printf("\r  %s", current_path);
 }
 
+/*
+ * notify_service_drives_rescanned  --  Tell a running service that per-drive
+ * database files were written directly to disk.
+ *
+ * Local rescans (/r <path>, implicit or corrupt-db rebuilds) bypass the
+ * service and save the drive files themselves.  Without this notice the
+ * service keeps serving its stale shared-memory snapshot -- and its next
+ * deferred flush would overwrite the fresh files with that stale data.
+ * Best effort: on failure (old service, IPC error) the pre-existing stale
+ * behavior remains, so only a note is printed.
+ */
+static void notify_service_drives_rescanned(const NcdDatabase *db, const NcdOptions *opts)
+{
+    if (!db || !opts || opts->db_override[0]) return;
+    if (!ensure_state_initialized() || !is_service_backend()) return;
+
+    for (int i = 0; i < db->drive_count; i++) {
+        char letter = db->drives[i].letter;
+        if (state_backend_submit_metadata_update(g_state_view,
+                                                 NCD_META_UPDATE_DB_RELOAD_DRIVE,
+                                                 &letter, 1) != 0) {
+            ncd_printf("NCD: Note -- service was not notified of the %c: rescan; "
+                       "it may serve stale results until it reloads.\r\n", letter);
+        }
+    }
+}
+
 static int run_requested_rescan(NcdDatabase *db, const NcdOptions *opts,
                                 const NcdExclusionList *exclusions)
 {
@@ -5651,6 +5678,7 @@ int main(int argc, char *argv[])
                 ncd_printf("  Saved %c: -> %s\r\n", db->drives[i].letter, drv_path);
         }
 
+        notify_service_drives_rescanned(db, &opts);
         db_free(db);
         return 0;
     }
@@ -5895,6 +5923,7 @@ int main(int argc, char *argv[])
                     continue;
                 db_save_binary_single(scan_db, i, drv_path);
             }
+            notify_service_drives_rescanned(scan_db, &opts);
             db_free(scan_db);
 
             /* If database didn't exist, return special exit code 3 to indicate rebuild */
@@ -6074,6 +6103,7 @@ int main(int argc, char *argv[])
                 continue;
             db_save_binary_single(scan_db, i, drv_path);
         }
+        notify_service_drives_rescanned(scan_db, &opts);
         db_free(scan_db);
         primary_db = db_load_auto(target_db);
         database_was_rebuilt = true;

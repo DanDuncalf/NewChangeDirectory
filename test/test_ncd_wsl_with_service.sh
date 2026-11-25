@@ -451,6 +451,24 @@ source "$SCRIPT_DIR/ncd_agent_write_read.sh"
 
 run_agent_write_read_tests service
 
+# Regression: a client-side subdirectory rescan (ncd -r <path>) writes the
+# drive database straight to disk while searches read the service's shared
+# memory. The rescan must reach the service, or queries stay stale (and the
+# service's next flush would overwrite the fresh file with stale data).
+echo "[TEST] Subdirectory rescan is visible through the running service"
+SUBDIR_NEW="$TESTROOT/Projects/subdir_rescan_svc"
+rm -rf "$SUBDIR_NEW"
+mkdir -p "$SUBDIR_NEW"
+(cd "$TESTROOT" && "$NCD" -r "$TESTROOT/Projects" >/dev/null 2>&1)
+ncd_run --agent:query subdir_rescan_svc --limit 1
+Q_OUT="$(printf '%s\n' "$LAST_OUT" | tr -d '\r' | head -n 1)"
+if [[ "$Q_OUT" != "$SUBDIR_NEW" ]]; then
+    fail "Subdirectory rescan visible through service" "query got '$Q_OUT'"
+else
+    pass "Subdirectory rescan visible through service"
+fi
+rm -rf "$SUBDIR_NEW"
+
 # The disk database moved away: only the service can answer agent reads.
 echo "[TEST] Agent query/complete/check use the service (work with no disk database)"
 DB_ASIDE="$TEST_DATA/db_aside"

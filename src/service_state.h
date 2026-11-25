@@ -136,6 +136,18 @@ bool service_state_remove_group(ServiceState *state, const char *name);
 int service_state_db_change(ServiceState *state, bool add, const char *path);
 
 /*
+ * service_state_db_reload_drive  --  Replace one drive's in-memory database
+ * with the contents of its per-drive file on disk.
+ *
+ * Used when a client performed a local subdirectory rescan (/r <path>) and
+ * saved the drive file directly: the service adopts the fresh data instead
+ * of serving (and later flushing back) its stale copy.  Does not set dirty
+ * flags -- the in-memory drive matches the disk file afterwards.
+ * Returns true if the drive was loaded and adopted.
+ */
+bool service_state_db_reload_drive(ServiceState *state, char drive);
+
+/*
  * service_state_add_exclusion  --  Add an exclusion pattern
  */
 bool service_state_add_exclusion(ServiceState *state, const char *pattern);
