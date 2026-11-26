@@ -1,13 +1,13 @@
 ================================================================================
 NCD Test Results Report
 ================================================================================
-Generated: 2026-11-25T19:56:14Z
+Generated: 2026-11-26T06:09:41Z
 Generator: runner.py
 Platform: Windows
 WSL Available: True
 Version (src/control_ipc.h): 1.10
-Windows binary:              NCD v1.10  [built Nov 25 2026 11:43:58]  [Windows x64]
-Linux binary:                NCD v1.10  [built Nov 25 2026 11:44:58]  [Linux x64]
+Windows binary:              NCD v1.10  [built Nov 25 2026 21:51:42]  [Windows x64]
+Linux binary:                NCD v1.10  [built Nov 25 2026 21:52:40]  [Linux x64]
 
 --------------------------------------------------------------------------------
 HOST ENVIRONMENTS
@@ -20,14 +20,14 @@ BUILD INFORMATION
 ================================================================================
 
 [Windows Main Binaries]
-  NCDService.exe                           : 2026-11-25T19:44:05Z
+  NCDService.exe                           : 2026-11-26T05:51:49Z
   NCDService_v13.exe                       : 2026-06-24T16:47:32Z
   NCDService_v17.exe                       : 2026-06-24T16:47:33Z
-  NewChangeDirectory.exe                   : 2026-11-25T19:44:04Z
+  NewChangeDirectory.exe                   : 2026-11-26T05:51:48Z
 
 [Linux Main Binaries]
-  NCDService                               : 2026-11-25T19:45:08Z
-  NewChangeDirectory                       : 2026-11-25T19:45:07Z
+  NCDService                               : 2026-11-26T05:52:52Z
+  NewChangeDirectory                       : 2026-11-26T05:52:52Z
   ncd_service_v13                          : 2026-11-04T00:20:27Z
   ncd_service_v17                          : 2026-11-04T00:20:27Z
 
@@ -37,76 +37,76 @@ UNIT TEST RESULTS - WINDOWS
 
   Pass    Fail    Skip  Name                                 Arch     Mode             Date        Time
 ------  ------  ------  ------------------------------------ -------- -------- ------------  ----------
-    10       0       0  fuzz_database_load.exe               x64      native     2026-11-25    19:44:32
-    10       0       0  fuzz_ipc.exe                         x64      native     2026-11-25    19:44:35
-    58       0       0  test_agent_cli_extended.exe          x64      native     2026-11-25    19:44:42
-    12       0       0  test_agent_complete_mkdir_quit.exe   x64      native     2026-11-25    19:44:44
-    26       0       0  test_agent_integration.exe           x64      native     2026-11-25    19:44:43
-    15       0       0  test_agent_ls_check.exe              x64      native     2026-11-25    19:44:43
-    16       0       0  test_agent_mkdir_extended.exe        x64      native     2026-11-25    19:44:54
-    16       0       0  test_agent_mode.exe                  x64      native     2026-11-25    19:44:50
-     4       0       0  test_agent_mv.exe                    x64      native     2026-11-25    19:44:56
-    14       0       0  test_agent_query_tree.exe            x64      native     2026-11-25    19:44:43
-     7       0       0  test_agent_rmdir.exe                 x64      native     2026-11-25    19:44:54
-     5       0       0  test_agent_verify.exe                x64      native     2026-11-25    19:44:57
-    15       0       0  test_bugs.exe                        x64      native     2026-11-25    19:44:22
-    30       0       0  test_cli_edge_cases.exe              x64      native     2026-11-25    19:44:37
-    40       0       0  test_cli_parse.exe                   x64      native     2026-11-25    19:44:40
-    47       0       0  test_cli_parse_extended.exe          x64      native     2026-11-25    19:44:41
-     7       0       0  test_common.exe                      x64      native     2026-11-25    19:44:23
-    33       0       0  test_common_extended.exe             x64      native     2026-11-25    19:44:41
-    22       0       0  test_config.exe                      x64      native     2026-11-25    19:44:39
-     5       0       0  test_crc64.exe                       x64      native     2026-11-25    19:44:51
-    50       0       0  test_database.exe                    x64      native     2026-11-25    19:44:21
-    50       0       0  test_database_extended.exe           x64      native     2026-11-25    19:44:31
-    13       0       0  test_db_corruption.exe               x64      native     2026-11-25    19:44:22
-     9       0       0  test_drive_load.exe                  x64      native     2026-11-25    19:44:51
-     9       0       0  test_exclusion_index.exe             x64      native     2026-11-25    19:44:52
-    10       0       0  test_framework_contract.exe          x64      native     2026-11-25    19:44:50
-    17       0       0  test_history.exe                     x64      native     2026-11-25    19:44:39
-    13       0       0  test_integration_extended.exe        x64      native     2026-11-25    19:44:42
-    13       0       0  test_ipc.exe                         x64      native     2026-11-25    19:44:39
-    19       0       0  test_ipc_extended.exe                x64      native     2026-11-25    19:44:34
-    11       0       0  test_key_injection.exe               x64      native     2026-11-25    19:44:48
-     6       0       0  test_legacy_service_shutdown.exe     x64      native     2026-11-25    19:44:26
-     6       0       0  test_load_integration.exe            x64      native     2026-11-25    19:44:51
-    40       0       0  test_main.exe                        x64      native     2026-11-25    19:44:36
-    23       0       0  test_matcher.exe                     x64      native     2026-11-25    19:44:22
-    32       0       0  test_matcher_extended.exe            x64      native     2026-11-25    19:44:37
-    10       0       0  test_metadata.exe                    x64      native     2026-11-25    19:44:24
-    30       0       0  test_odd_cases.exe                   x64      native     2026-11-25    19:44:32
-    11       0       0  test_p0_regression.exe               x64      native     2026-11-25    19:44:50
-    18       0       0  test_platform.exe                    x64      native     2026-11-25    19:44:23
-     9       0       0  test_rescan_dedup.exe                x64      native     2026-11-25    19:44:52
-    20       0       0  test_result_edge_cases.exe           x64      native     2026-11-25    19:44:38
-    15       0       0  test_result_output.exe               x64      native     2026-11-25    19:44:40
-    11       0       0  test_scanner.exe                     x64      native     2026-11-25    19:44:24
-    35       0       0  test_scanner_extended.exe            x64      native     2026-11-25    19:44:37
-    10       0       0  test_service_database.exe            x64      native     2026-11-25    19:44:45
-     4       0       0  test_service_empty_db.exe            x64      native     2026-11-25    19:44:46
-     4       0       0  test_service_init_db.exe             x64      native     2026-11-25    19:44:34
-    11       0       0  test_service_integration.exe         x64      native     2026-11-25    19:44:26
-    13       0       0  test_service_ipc.exe                 x64      native     2026-11-25    19:44:46
-    22       0       0  test_service_lazy_load.exe           x64      native     2026-11-25    19:44:25
-    13       0       0  test_service_lifecycle.exe           x64      native     2026-11-25    19:44:25
-     7       0       0  test_service_logging.exe             x64      native     2026-11-25    19:44:46
-     9       0       0  test_service_parity.exe              x64      native     2026-11-25    19:44:47
-     6       0       0  test_service_race_conditions.exe     x64      native     2026-11-25    19:44:33
-    20       0       0  test_service_rescan.exe              x64      native     2026-11-25    19:44:33
-    25       0       0  test_service_stress.exe              x64      native     2026-11-25    19:44:32
-    17       0       0  test_service_version_compat.exe      x64      native     2026-11-25    19:44:26
-    10       0       0  test_shared_state_extended.exe       x64      native     2026-11-25    19:44:47
-    11       0       0  test_shm_platform.exe                x64      native     2026-11-25    19:44:47
-    20       0       0  test_shm_stress.exe                  x64      native     2026-11-25    19:44:34
-    15       0       0  test_strbuilder.exe                  x64      native     2026-11-25    19:44:23
-    41       0       0  test_strbuilder_extended.exe         x64      native     2026-11-25    19:44:41
-    25       0       0  test_stress.exe                      x64      native     2026-11-25    19:44:38
-     8       0       0  test_ui_config.exe                   x64      native     2026-11-25    19:44:45
-    15       0       0  test_ui_exclusions.exe               x64      native     2026-11-25    19:44:36
-    45       0       0  test_ui_extended.exe                 x64      native     2026-11-25    19:44:35
-     9       0       0  test_ui_history.exe                  x64      native     2026-11-25    19:44:44
-     9       0       0  test_ui_navigator.exe                x64      native     2026-11-25    19:44:45
-    10       0       0  test_ui_selector.exe                 x64      native     2026-11-25    19:44:44
+    10       0       0  fuzz_database_load.exe               x64      native     2026-11-26    05:52:15
+    10       0       0  fuzz_ipc.exe                         x64      native     2026-11-26    05:52:18
+    58       0       0  test_agent_cli_extended.exe          x64      native     2026-11-26    05:52:25
+    12       0       0  test_agent_complete_mkdir_quit.exe   x64      native     2026-11-26    05:52:26
+    26       0       0  test_agent_integration.exe           x64      native     2026-11-26    05:52:25
+    15       0       0  test_agent_ls_check.exe              x64      native     2026-11-26    05:52:26
+    16       0       0  test_agent_mkdir_extended.exe        x64      native     2026-11-26    05:52:36
+    16       0       0  test_agent_mode.exe                  x64      native     2026-11-26    05:52:32
+     4       0       0  test_agent_mv.exe                    x64      native     2026-11-26    05:52:38
+    14       0       0  test_agent_query_tree.exe            x64      native     2026-11-26    05:52:26
+     7       0       0  test_agent_rmdir.exe                 x64      native     2026-11-26    05:52:37
+     5       0       0  test_agent_verify.exe                x64      native     2026-11-26    05:52:39
+    15       0       0  test_bugs.exe                        x64      native     2026-11-26    05:52:06
+    30       0       0  test_cli_edge_cases.exe              x64      native     2026-11-26    05:52:20
+    40       0       0  test_cli_parse.exe                   x64      native     2026-11-26    05:52:23
+    47       0       0  test_cli_parse_extended.exe          x64      native     2026-11-26    05:52:23
+     7       0       0  test_common.exe                      x64      native     2026-11-26    05:52:06
+    33       0       0  test_common_extended.exe             x64      native     2026-11-26    05:52:24
+    22       0       0  test_config.exe                      x64      native     2026-11-26    05:52:22
+     5       0       0  test_crc64.exe                       x64      native     2026-11-26    05:52:33
+    50       0       0  test_database.exe                    x64      native     2026-11-26    05:52:05
+    50       0       0  test_database_extended.exe           x64      native     2026-11-26    05:52:14
+    13       0       0  test_db_corruption.exe               x64      native     2026-11-26    05:52:06
+     9       0       0  test_drive_load.exe                  x64      native     2026-11-26    05:52:34
+     9       0       0  test_exclusion_index.exe             x64      native     2026-11-26    05:52:34
+    10       0       0  test_framework_contract.exe          x64      native     2026-11-26    05:52:32
+    17       0       0  test_history.exe                     x64      native     2026-11-26    05:52:22
+    13       0       0  test_integration_extended.exe        x64      native     2026-11-26    05:52:24
+    13       0       0  test_ipc.exe                         x64      native     2026-11-26    05:52:22
+    19       0       0  test_ipc_extended.exe                x64      native     2026-11-26    05:52:17
+    11       0       0  test_key_injection.exe               x64      native     2026-11-26    05:52:30
+     6       0       0  test_legacy_service_shutdown.exe     x64      native     2026-11-26    05:52:10
+     6       0       0  test_load_integration.exe            x64      native     2026-11-26    05:52:33
+    40       0       0  test_main.exe                        x64      native     2026-11-26    05:52:19
+    23       0       0  test_matcher.exe                     x64      native     2026-11-26    05:52:05
+    32       0       0  test_matcher_extended.exe            x64      native     2026-11-26    05:52:20
+    10       0       0  test_metadata.exe                    x64      native     2026-11-26    05:52:07
+    30       0       0  test_odd_cases.exe                   x64      native     2026-11-26    05:52:15
+    11       0       0  test_p0_regression.exe               x64      native     2026-11-26    05:52:33
+    18       0       0  test_platform.exe                    x64      native     2026-11-26    05:52:07
+     9       0       0  test_rescan_dedup.exe                x64      native     2026-11-26    05:52:34
+    20       0       0  test_result_edge_cases.exe           x64      native     2026-11-26    05:52:21
+    15       0       0  test_result_output.exe               x64      native     2026-11-26    05:52:23
+    11       0       0  test_scanner.exe                     x64      native     2026-11-26    05:52:08
+    35       0       0  test_scanner_extended.exe            x64      native     2026-11-26    05:52:20
+    10       0       0  test_service_database.exe            x64      native     2026-11-26    05:52:28
+     4       0       0  test_service_empty_db.exe            x64      native     2026-11-26    05:52:28
+     4       0       0  test_service_init_db.exe             x64      native     2026-11-26    05:52:17
+    11       0       0  test_service_integration.exe         x64      native     2026-11-26    05:52:09
+    13       0       0  test_service_ipc.exe                 x64      native     2026-11-26    05:52:29
+    22       0       0  test_service_lazy_load.exe           x64      native     2026-11-26    05:52:08
+    13       0       0  test_service_lifecycle.exe           x64      native     2026-11-26    05:52:09
+     7       0       0  test_service_logging.exe             x64      native     2026-11-26    05:52:29
+     9       0       0  test_service_parity.exe              x64      native     2026-11-26    05:52:29
+     6       0       0  test_service_race_conditions.exe     x64      native     2026-11-26    05:52:16
+    20       0       0  test_service_rescan.exe              x64      native     2026-11-26    05:52:16
+    25       0       0  test_service_stress.exe              x64      native     2026-11-26    05:52:16
+    17       0       0  test_service_version_compat.exe      x64      native     2026-11-26    05:52:09
+    10       0       0  test_shared_state_extended.exe       x64      native     2026-11-26    05:52:30
+    11       0       0  test_shm_platform.exe                x64      native     2026-11-26    05:52:30
+    20       0       0  test_shm_stress.exe                  x64      native     2026-11-26    05:52:18
+    15       0       0  test_strbuilder.exe                  x64      native     2026-11-26    05:52:06
+    41       0       0  test_strbuilder_extended.exe         x64      native     2026-11-26    05:52:24
+    25       0       0  test_stress.exe                      x64      native     2026-11-26    05:52:21
+     8       0       0  test_ui_config.exe                   x64      native     2026-11-26    05:52:27
+    15       0       0  test_ui_exclusions.exe               x64      native     2026-11-26    05:52:19
+    45       0       0  test_ui_extended.exe                 x64      native     2026-11-26    05:52:18
+     9       0       0  test_ui_history.exe                  x64      native     2026-11-26    05:52:27
+     9       0       0  test_ui_navigator.exe                x64      native     2026-11-26    05:52:28
+    10       0       0  test_ui_selector.exe                 x64      native     2026-11-26    05:52:27
 
 ================================================================================
 UNIT TEST RESULTS - LINUX
@@ -188,15 +188,105 @@ UNIT TEST RESULTS - LINUX
 INTEGRATION TEST SUITES
 ================================================================================
 
-  (Integration tests not run)
+  Service Tests (Isolated)                           PASS (13/13 passed)
+  NCD Standalone                                     PASS (19/19 passed)
+  NCD with Service                                   PASS (24/24 passed)
+  Windows Feature Tests                              PASS (124/124 passed)
+  Windows Wrapper Tests                              PASS (1/1 passed)
+  Windows Agent Command Tests                        PASS (30/30 passed)
+  Service Race Tester                                PASS (1/1 passed)
+  Latency (us):
+    agent_read                   n=1823 min=  16670.70 max= 125237.20 avg=  33777.22 p50=  31782.00 p95=  48872.60 p99=  59156.70
+    agent_write                  n= 878 min=  25531.90 max= 125411.70 avg=  35908.84 p50=  33577.70 p95=  50323.40 p99=  59913.80
+    ipc_read                     n=2961 min=     19.40 max=  87186.40 avg=   1240.61 p50=    297.20 p95=   9763.70 p99=  13206.30
+    ipc_write                    n=1793 min=     26.50 max=  22270.20 avg=    820.03 p50=    321.80 p95=   1588.10 p99=  12418.90
+  Agent Latency Benchmark                            PASS (31/31 passed)
+  Latency (us):
+    scan/rescan_tree             n=   1 min=19422268.50 max=19422268.50 avg=19422268.50 p50=19422268.50 p95=19422268.50 p99=19422268.50
+    standalone/version           n=  25 min=   6180.70 max=   8010.10 avg=   6835.47 p50=   6715.80 p95=   7926.30 p99=   8010.10
+    standalone/query_unique      n=  25 min=  26141.90 max=  35367.50 avg=  27602.46 p50=  27122.70 p95=  29647.30 p99=  35367.50
+    standalone/query_multi       n=  25 min=  26889.50 max=  33119.50 avg=  28382.03 p50=  27677.20 p95=  31339.90 p99=  33119.50
+    standalone/query_many_json   n=  25 min=  30980.30 max=  38036.70 avg=  33095.15 p50=  32782.00 p95=  36739.70 p99=  38036.70
+    standalone/query_miss        n=  25 min=  30845.20 max=  50513.00 avg=  35390.24 p50=  32819.60 p95=  48288.00 p99=  50513.00
+    standalone/complete          n=  25 min=  13121.10 max=  22353.00 avg=  14673.55 p50=  14330.10 p95=  16595.60 p99=  22353.00
+    standalone/check_stats       n=  25 min=  10317.20 max=  11793.50 avg=  10726.41 p50=  10617.10 p95=  11683.60 p99=  11793.50
+    standalone/check_db_age      n=  25 min=  10322.10 max=  13649.40 avg=  11505.32 p50=  11099.30 p95=  13223.80 p99=  13649.40
+    standalone/check_service     n=  25 min=   6397.60 max=   8215.20 avg=   6999.60 p50=   6990.90 p95=   7970.10 p99=   8215.20
+    standalone/tree              n=  25 min= 155460.90 max= 187885.40 avg= 162669.23 p50= 159391.80 p95= 187008.30 p99= 187885.40
+    standalone/ls                n=  25 min=   7119.10 max=   9386.50 avg=   7754.28 p50=   7644.30 p95=   9090.60 p99=   9386.50
+    standalone/search            n=  25 min=  39527.40 max=  59461.80 avg=  44674.37 p50=  41318.70 p95=  57390.50 p99=  59461.80
+    standalone/mkdir             n=  25 min= 163493.70 max= 202779.70 avg= 172930.66 p50= 169689.90 p95= 193480.50 p99= 202779.70
+    standalone/mv                n=  25 min= 171266.30 max= 213272.30 avg= 178432.75 p50= 176234.60 p95= 196646.40 p99= 213272.30
+    standalone/rmdir             n=  25 min= 167714.50 max= 283859.00 avg= 183585.40 p50= 176690.70 p95= 227073.80 p99= 283859.00
+    service/version              n=  25 min=   6064.00 max=   7650.00 avg=   6469.13 p50=   6325.40 p95=   7584.80 p99=   7650.00
+    service/query_unique         n=  25 min=  24869.80 max=  29399.00 avg=  26552.90 p50=  26097.10 p95=  29331.20 p99=  29399.00
+    service/query_multi          n=  25 min=  25642.80 max=  32508.60 avg=  27344.57 p50=  26565.60 p95=  31662.90 p99=  32508.60
+    service/query_many_json      n=  25 min=  29834.00 max=  37142.90 avg=  32485.88 p50=  31757.70 p95=  35327.80 p99=  37142.90
+    service/query_miss           n=  25 min=  29841.20 max=  35398.30 avg=  31692.24 p50=  31510.50 p95=  34703.60 p99=  35398.30
+    service/complete             n=  25 min=  11104.90 max=  13647.50 avg=  11809.30 p50=  11620.00 p95=  12917.60 p99=  13647.50
+    service/check_stats          n=  25 min=   9601.00 max=  13410.20 avg=  10691.12 p50=  10407.20 p95=  12969.30 p99=  13410.20
+    service/check_db_age         n=  25 min=   9489.70 max=  10862.40 avg=   9816.82 p50=   9718.90 p95=  10318.80 p99=  10862.40
+    service/check_service        n=  25 min=   6425.50 max=   7906.70 avg=   6899.45 p50=   6835.60 p95=   7462.80 p99=   7906.70
+    service/tree                 n=  25 min= 129352.50 max= 178120.50 avg= 136132.41 p50= 133629.90 p95= 154862.60 p99= 178120.50
+    service/ls                   n=  25 min=   6773.60 max=   8421.20 avg=   7239.46 p50=   7126.70 p95=   8323.50 p99=   8421.20
+    service/search               n=  25 min=  26670.20 max=  31416.80 avg=  28645.54 p50=  28679.30 p95=  31168.90 p99=  31416.80
+    service/mkdir                n=  25 min=  11992.80 max=  16999.70 avg=  13240.13 p50=  12787.80 p95=  15562.70 p99=  16999.70
+    service/mv                   n=  25 min=  23823.80 max=  27197.50 avg=  25563.56 p50=  25388.50 p95=  26740.60 p99=  27197.50
+    service/rmdir                n=  25 min=  18122.20 max=  25996.80 avg=  20271.40 p50=  19466.20 p95=  25538.30 p99=  25996.80
+  WSL Service Tests                                  PASS (10/10 passed)
+  WSL NCD Standalone                                 PASS (21/21 passed)
+  WSL NCD with Service                               PASS (22/22 passed)
+  WSL Feature Tests                                  PASS (118/118 passed)
+  WSL Agent Command Tests                            PASS (30/30 passed)
+  WSL Service Race Tester                            PASS (1/1 passed)
+  Latency (us):
+    agent_read                   n=1986 min=   4405.13 max= 388122.58 avg=  38680.13 p50=  10732.61 p95= 114364.14 p99= 189664.73
+    agent_write                  n= 655 min=   7294.37 max= 636416.11 avg=  61342.72 p50=  29176.58 p95= 132514.42 p99= 270159.23
+    ipc_read                     n=2270 min=     24.02 max= 346682.74 avg=  20402.07 p50=    615.72 p95=  93787.36 p99= 146223.17
+    ipc_write                    n=1048 min=     22.64 max= 330894.99 avg=  13374.00 p50=    287.65 p95=  92197.31 p99= 121396.44
+  WSL Agent Latency Benchmark                        PASS (31/31 passed)
+  Latency (us):
+    scan/rescan_tree             n=   1 min=52822853.09 max=52822853.09 avg=52822853.09 p50=52822853.09 p95=52822853.09 p99=52822853.09
+    standalone/version           n=  25 min=   6264.32 max=   8167.87 avg=   6931.02 p50=   6888.29 p95=   7969.41 p99=   8167.87
+    standalone/query_unique      n=  25 min=  35456.48 max= 110018.14 avg=  50216.14 p50=  40057.50 p95=  99733.96 p99= 110018.14
+    standalone/query_multi       n=  25 min=  35089.54 max=  69168.17 avg=  39796.98 p50=  37656.66 p95=  53056.66 p99=  69168.17
+    standalone/query_many_json   n=  25 min=  36230.51 max=  81371.85 avg=  43543.25 p50=  40569.00 p95=  63186.56 p99=  81371.85
+    standalone/query_miss        n=  25 min=  38905.53 max=  91609.00 avg=  44569.88 p50=  40986.55 p95=  68561.53 p99=  91609.00
+    standalone/complete          n=  25 min=  12462.63 max=  23143.36 avg=  14283.02 p50=  13682.90 p95=  17468.46 p99=  23143.36
+    standalone/check_stats       n=  25 min=  10974.52 max=  14178.82 avg=  12195.86 p50=  11574.47 p95=  13882.73 p99=  14178.82
+    standalone/check_db_age      n=  25 min=  10592.72 max=  13379.67 avg=  11336.39 p50=  11264.00 p95=  12227.14 p99=  13379.67
+    standalone/check_service     n=  25 min=   6822.66 max=   8447.17 avg=   7210.47 p50=   7123.69 p95=   8094.99 p99=   8447.17
+    standalone/tree              n=  25 min=  77899.15 max= 268217.46 avg= 134252.01 p50= 111348.22 p95= 265342.15 p99= 268217.46
+    standalone/ls                n=  25 min=   7833.06 max=  19972.77 avg=   9139.28 p50=   8690.01 p95=  10602.92 p99=  19972.77
+    standalone/search            n=  25 min=  42260.16 max=  49992.64 avg=  45405.34 p50=  44978.72 p95=  49183.56 p99=  49992.64
+    standalone/mkdir             n=  25 min=  82642.07 max= 251223.74 avg= 105479.19 p50=  87612.61 p95= 196767.89 p99= 251223.74
+    standalone/mv                n=  25 min= 105825.03 max= 264116.48 avg= 128694.75 p50= 116119.10 p95= 193056.30 p99= 264116.48
+    standalone/rmdir             n=  25 min= 110364.91 max= 228922.35 avg= 123923.76 p50= 117778.54 p95= 150359.07 p99= 228922.35
+    service/version              n=  25 min=   6108.03 max=   8417.20 avg=   7028.23 p50=   6850.80 p95=   8269.52 p99=   8417.20
+    service/query_unique         n=  25 min=  33723.34 max=  39267.79 avg=  35297.53 p50=  34721.31 p95=  38024.15 p99=  39267.79
+    service/query_multi          n=  25 min=  33651.66 max=  40573.31 avg=  36168.67 p50=  35960.65 p95=  39791.95 p99=  40573.31
+    service/query_many_json      n=  25 min=  34260.05 max=  42191.78 avg=  36887.34 p50=  36411.28 p95=  39571.03 p99=  42191.78
+    service/query_miss           n=  25 min=  36374.34 max=  42627.65 avg=  39324.66 p50=  39451.31 p95=  42022.29 p99=  42627.65
+    service/complete             n=  25 min=  11022.55 max=  22840.12 avg=  12110.13 p50=  11574.47 p95=  13279.11 p99=  22840.12
+    service/check_stats          n=  25 min=   9369.34 max=  10741.68 avg=   9888.20 p50=   9784.41 p95=  10560.27 p99=  10741.68
+    service/check_db_age         n=  25 min=   9538.46 max=  10660.28 avg=  10022.19 p50=  10031.54 p95=  10599.96 p99=  10660.28
+    service/check_service        n=  25 min=   7043.30 max=  18599.81 avg=   7992.76 p50=   7491.00 p95=   8702.37 p99=  18599.81
+    service/tree                 n=  25 min=  63849.40 max=  71391.00 avg=  67293.16 p50=  67228.42 p95=  70577.18 p99=  71391.00
+    service/ls                   n=  25 min=   7467.53 max=   9054.74 avg=   8078.36 p50=   7967.94 p95=   8914.03 p99=   9054.74
+    service/search               n=  25 min=  35042.24 max=  40628.86 avg=  36667.18 p50=  36120.79 p95=  40515.01 p99=  40628.86
+    service/mkdir                n=  25 min=  13423.02 max=  17675.90 avg=  14425.09 p50=  14100.72 p95=  17492.56 p99=  17675.90
+    service/mv                   n=  25 min=  24321.45 max=  27970.61 avg=  25832.83 p50=  25766.58 p95=  27754.37 p99=  27970.61
+    service/rmdir                n=  25 min=  18722.91 max=  30438.37 avg=  20381.78 p50=  19689.36 p95=  23132.45 p99=  30438.37
 
 ================================================================================
 GRAND TOTALS
 ================================================================================
 
 Windows Unit: 1251 run, 1251 passed,    0 failed,    0 skipped
+Windows Int:   243 run,  243 passed,    0 failed,    0 skipped
 Linux Unit:   1263 run, 1263 passed,    0 failed,    0 skipped
-Overall:      2514 run, 2514 passed,    0 failed,    0 skipped
+Linux Int:     233 run,  233 passed,    0 failed,    0 skipped
+Overall:      2990 run, 2990 passed,    0 failed,    0 skipped
 
 OVERALL STATUS: PASS
 REASON: All tests passed with zero failures
