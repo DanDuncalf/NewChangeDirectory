@@ -68,17 +68,16 @@ NCD_PATH=""
 NCD_MESSAGE="NewChangeDirectory did not produce a result."
 
 # -----------------------------------------------------------------------
-# 2a. Detect informational commands that don't produce a directory result
+# 2a. Agent commands (--agent:*) never write a result file; their exit code
+#     carries meaning (e.g. 1 = NOT_FOUND), so never add the default message.
 # -----------------------------------------------------------------------
 NCD_INFO_CMD=""
-case "${1:-}" in
-    -r|--r|-c|--c|-v|--v|--help|-?|/?|-l|--list|--history-list|--history-clear|--history-browse)
-        NCD_INFO_CMD="1" ;;
-    --agent:*)
-        NCD_INFO_CMD="1" ;;
-    -g)
-        [[ -z "${2:-}" ]] && NCD_INFO_CMD="1" ;;
-esac
+for _ncd_arg in "$@"; do
+    case "${_ncd_arg}" in
+        --agent:*|--agent) NCD_INFO_CMD="1"; break ;;
+    esac
+done
+unset _ncd_arg
 
 if [[ -n "$NCD_INFO_CMD" ]]; then
     NCD_MESSAGE=""
@@ -88,6 +87,7 @@ fi
 # 3.  Run the binary -- pass all arguments straight through
 # -----------------------------------------------------------------------
 "${_ncd_bin}" "$@"
+_ncd_rc=$?
 
 # -----------------------------------------------------------------------
 # 4.  Source the result file (sets NCD_STATUS, NCD_PATH, NCD_MESSAGE)
@@ -96,6 +96,11 @@ if [[ -f "${_ncd_result}" ]]; then
     # shellcheck disable=SC1090
     source "${_ncd_result}"
     rm -f "${_ncd_result}" 2>/dev/null
+elif [[ ${_ncd_rc} -eq 0 ]]; then
+    # Exit 0 with no result file: an informational command (-v, -g:l, -h:l,
+    # -x:l, -g:@name, ...) that already printed its own output. Same rule as
+    # ncd.bat.
+    NCD_MESSAGE=""
 fi
 
 # -----------------------------------------------------------------------
@@ -114,4 +119,4 @@ fi
 # 6.  Clean up variables
 # -----------------------------------------------------------------------
 unset NCD_STATUS NCD_DRIVE NCD_PATH NCD_MESSAGE NCD_INFO_CMD
-unset _ncd_script_dir _ncd_bin _ncd_result
+unset _ncd_script_dir _ncd_bin _ncd_result _ncd_rc

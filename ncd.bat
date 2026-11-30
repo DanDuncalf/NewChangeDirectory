@@ -54,11 +54,6 @@ set "NCD_ARG1=%~1"
 if not defined NCD_ARG1 goto ncd_after_agent_check
 if /i "%NCD_ARG1:~0,8%"=="--agent:" set "NCD_INFO_CMD=1"
 :ncd_after_agent_check
-if /i "%~1"=="-l"           set "NCD_INFO_CMD=1"
-if /i "%~1"=="--list"        set "NCD_INFO_CMD=1"
-if /i "%~1"=="--history-list"  set "NCD_INFO_CMD=1"
-if /i "%~1"=="--history-clear" set "NCD_INFO_CMD=1"
-if /i "%~1"=="--history-browse" set "NCD_INFO_CMD=1"
 if /i "%~1"=="-g" if "%~2"=="" set "NCD_INFO_CMD=1"
 
 if defined NCD_INFO_CMD set "NCD_MESSAGE="

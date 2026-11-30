@@ -27,7 +27,7 @@
 
 ## Project Overview
 
-NewChangeDirectory (NCD) is a cross-platform command-line directory navigation tool inspired by the classic Norton Commander (Norton Utilities) CD command. It maintains a database of directory paths across drives/mounts and provides fast, fuzzy search-based navigation with an interactive TUI.
+NewChangeDirectory (NCD) is a cross-platform command-line directory navigation tool inspired by the classic Norton Change Directory (NCD) utility from the MS-DOS Norton Utilities. It maintains a database of directory paths across drives/mounts and provides fast, fuzzy search-based navigation with an interactive TUI.
 
 **Key Features:**
 - Fast directory search using a pre-built binary database format
@@ -89,8 +89,10 @@ NewChangeDirectory/
 │   ├── scanner.c/.h          # Multi-threaded directory enumeration
 │   ├── matcher.c/.h          # Search matching algorithm (chain + fuzzy)
 │   ├── ui.c/.h               # Interactive terminal UI (selector + navigator + history)
-│   ├── platform.c/.h         # NCD-specific platform wrappers (includes ../shared/)
-│   ├── strbuilder.h          # Compatibility shim to ../shared/strbuilder.h
+│   ├── cli.c/.h              # Command-line tokenizer and option/agent argument parsing
+│   ├── result.c/.h           # Result file writer (ncd_result.sh / ncd_result.bat), heuristics helpers
+│   ├── platform_ncd.c        # NCD-specific platform wrappers (includes ../shared/)
+│   ├── platform.h            # NCD platform header (includes ../shared/platform.h)
 │   ├── state_backend.h       # State access abstraction (local or service)
 │   ├── state_backend_local.c # Local disk state implementation
 │   ├── state_backend_service.c # Service-backed state implementation
@@ -98,7 +100,9 @@ NewChangeDirectory/
 │   ├── shm_platform.h        # Shared memory platform abstraction
 │   ├── shm_platform_win.c    # Windows shared memory implementation
 │   ├── shm_platform_posix.c  # Linux/POSIX shared memory implementation
+│   ├── shm_types.c/.h        # Shared memory snapshot types
 │   ├── control_ipc.h         # IPC control channel interface
+│   ├── control_ipc_common.c/.h # IPC code shared by both platforms
 │   ├── control_ipc_win.c     # Windows named pipe IPC
 │   ├── control_ipc_posix.c   # Linux Unix socket IPC
 │   ├── service_main.c        # Service executable entry point
@@ -111,7 +115,7 @@ NewChangeDirectory/
 │   ├── _ncd                  # Zsh completion
 │   └── ncd.ps1               # PowerShell completion
 ├── test/                     # Test suite
-│   │   ├── test_service_wsl.sh        # WSL Service tests (isolated)
+│   ├── test_service_wsl.sh        # WSL Service tests (isolated)
 │   ├── test_ncd_wsl_standalone.sh    # [NEW] NCD WSL - standalone
 │   ├── test_ncd_wsl_with_service.sh  # [NEW] NCD WSL - with service
 │   ├── test_framework.h/.c   # Minimal unit testing framework
@@ -140,7 +144,10 @@ NewChangeDirectory/
 ├── Makefile                  # Cross-platform build (MinGW)
 ├── deploy.bat                # Windows deploy (elevates, delegates to packaging\windows\install.bat)
 ├── deploy.sh                 # Linux deployment script
-└── LINUX_PORT_CHANGELIST.md  # Linux porting documentation
+├── mcp_server/               # Optional MCP server exposing agent mode as tools
+├── scripts/screenshots/      # Reproducible README screenshot capture (tmux + Pillow)
+├── assets/screenshots/       # README screenshots
+└── LICENSE                   # MIT License
 ```
 
 **External Dependency:**
@@ -156,13 +163,13 @@ The project requires a shared platform abstraction library located at `../shared
 | Scanner | Thread pool management, recursive directory scanning | `scanner.c/.h` |
 | Matcher | Chain-matching algorithm, name index, fuzzy matching with DL distance | `matcher.c/.h` |
 | UI | Interactive selection list, filesystem navigator, history browser, dialogs, config editor | `ui.c/.h` |
-| Platform | NCD-specific wrappers around shared platform library | `platform.c/.h` |
+| Platform | NCD-specific wrappers around shared platform library | `platform_ncd.c`, `platform.h` |
 | State Backend | Abstraction for local disk vs service-backed state | `state_backend.h`, `state_backend_local.c`, `state_backend_service.c` |
 | Shared State | Shared memory snapshot format and validation | `shared_state.h/.c` |
 | SHM Platform | Cross-platform shared memory wrapper | `shm_platform.h`, `shm_platform_win.c`, `shm_platform_posix.c` |
 | Control IPC | Inter-process communication for service/client | `control_ipc.h`, `control_ipc_win.c`, `control_ipc_posix.c` |
 | Service | Resident state service implementation | `service_main.c`, `service_state.c/.h`, `service_publish.c/.h` |
-| String Builder | Dynamic string construction, JSON escaping | `../shared/strbuilder.c` + `src/strbuilder.h` |
+| String Builder | Dynamic string construction, JSON escaping | `../shared/strbuilder.c`, `../shared/strbuilder.h` |
 | Common | Memory allocation wrappers that exit on OOM | `../shared/common.c` |
 
 ## Build Commands
@@ -378,6 +385,10 @@ ncd --agent:help
 | `--json` | Output JSON |
 | `--flat` | Full relative paths instead of names |
 
+Output is depth-first: each directory is followed immediately by its subdirectories. With `--json`, entries are `{"n": name, "d": depth}` (with `--flat`, `"n"` holds the relative path).
+
+On Linux mounts without a drive letter, `--agent:query --json` results omit the `"drive"` key and `--agent:check --stats` omits `"letter"`.
+
 #### Agent Mkdirs Input Formats
 
 **Flat file** (2-space indentation = nesting):
@@ -546,7 +557,7 @@ on Windows (or non-UID-scoped names on Linux) with relaxed permissions.
 ### Binary Format
 
 Magic: `NCDB` (0x4244434E)
-Version: 2 (with CRC64 checksum)
+Version: 3 (`NCD_BIN_VERSION`; CRC64 checksum, text encoding field)
 Layout:
 ```
 [BinFileHdr: 32 bytes]
@@ -607,9 +618,9 @@ The default is -1 (never auto-rescan). When set to a positive value and the data
 ### Why two UI modes?
 
 1. **Selector:** List of search results with live filtering (arrow keys to select, type to filter)
-2. **Navigator:** Browse filesystem hierarchy (Tab to enter, Backspace to exit)
+2. **Navigator:** Browse filesystem hierarchy (Up/Down = siblings, Right = enter child, Left = parent, Tab = cycle child, Enter = select, Backspace = back to selector, Esc = cancel)
 
-This mirrors Norton Commander's behavior for both search-driven and browse-driven workflows.
+This mirrors the original Norton Change Directory, which offered both search-driven and tree-browse workflows.
 
 ### Why an optional resident service?
 
@@ -703,11 +714,7 @@ ncd_service stop
 ncd_service start
 ```
 
-**Force Override:**
-Use `--force` flag to bypass version check (not recommended):
-```bash
-ncd --force <search_term>
-```
+**No client override:** there is no flag to bypass the version check (`ncd --force` is rejected as an unknown option). Stop the old service and start the matching one.
 
 ### Service Logging System
 
@@ -1094,9 +1101,9 @@ export NCD_TEST_MODE=1
 ncd some_search
 ```
 
-**Note:** When running NCD manually (not through tests), the auto-rescan feature may trigger a full system scan (`ncd -r`) if the database is older than the configured interval (default: -1/disabled). To enable auto-rescan, use `ncd -c rescan_interval_hours=24`. To ensure it stays disabled, either:
+**Note:** When running NCD manually (not through tests), the auto-rescan feature may trigger a full system scan (`ncd -r`) if the database is older than the configured interval (default: -1/disabled). To enable auto-rescan, run `ncd -c` and set **Auto-rescan hours** (1-168) in the interactive editor; `ncd -c` takes no inline `key=value` arguments. To ensure it stays disabled, either:
 - Set `NCD_TEST_MODE=1` before running NCD
-- Use `ncd -c rescan_interval_hours=-1` to disable auto-rescan permanently
+- Leave **Auto-rescan hours** at *Never* in `ncd -c`
 
 ## Known Limitations
 
@@ -1134,8 +1141,7 @@ ncd some_search
 | `src/scanner.c` | Multi-threaded filesystem scanning, mount enumeration, exclusion filtering |
 | `src/matcher.c` | Chain matching, name index, fuzzy matching with Damerau-Levenshtein |
 | `src/ui.c` | TUI implementation (selector with live filter, navigator, history browser, dialogs) |
-| `src/platform.c` | NCD-specific platform wrappers (delegates to ../shared/) |
-| `src/strbuilder.h` | Compatibility shim to shared StringBuilder API |
+| `src/platform_ncd.c` | NCD-specific platform wrappers (delegates to ../shared/) |
 | `../shared/strbuilder.c` | Dynamic string builder with JSON escaping |
 | `../shared/common.c` | Memory allocation wrappers with OOM handling |
 | `src/state_backend.h` | State access abstraction interface |
@@ -1164,7 +1170,7 @@ ncd some_search
 - Current metadata format version: 1 (container format)
 - Current heuristics version: 1
 - Current config version: 4 (added text_encoding field)
-- Current build version: 1.3
+- Current build version: 1.10 (`NCD_APP_VERSION` in `src/control_ipc.h`)
 
 Note: The metadata file (ncd.metadata) has its own format version (1), while the
 config section inside it uses config version 4. These are independent version

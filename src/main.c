@@ -932,7 +932,7 @@ static void print_usage(void)
         "Usage:\r\n"
         "  ncd [options] <search>           Search and navigate to a directory\r\n"
         "  ncd [command]:[value]            Execute specific maintenance or action\r\n"
-        "  ncd -h | --help                  Show this help\r\n"
+        "  ncd -? | --help                  Show this help\r\n"
         "\r\n"
         "Navigation:\r\n"
         "  <search>                         Partial directory name (wildcards *, ? supported)\r\n"
@@ -1099,6 +1099,16 @@ static void agent_print_char(char c)
     fputc(c, stdout);
 }
 
+/*
+ * True when c is a real drive letter. Linux mounts that are not WSL
+ * /mnt/<x> drives carry no letter (stored as NUL or space); agent JSON
+ * omits the drive/letter key for them instead of emitting a blank.
+ */
+static bool agent_has_drive_letter(char c)
+{
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+}
+
 static void agent_printf(const char *fmt, ...)
 {
     char stack_buf[1024];
@@ -1242,9 +1252,10 @@ static void agent_print_usage(void)
     agent_print("  --json            JSON output\r\n\r\n");
     agent_print("tree Options:\r\n");
     agent_print("  --depth N         Max depth (default: 3)\r\n");
-    agent_print("  --json            JSON array of entries with name/depth fields\r\n");
-    agent_print("  --flat            Flat list instead of indented\r\n");
-    agent_print("                    (with --json, emits flat relative paths)\r\n\r\n");
+    agent_print("  --json            JSON array of {\"n\":name,\"d\":depth} entries\r\n");
+    agent_print("  --flat            Flat list of relative paths instead of indented\r\n");
+    agent_print("                    (with --json, \"n\" holds the relative path)\r\n");
+    agent_print("  Output is depth-first: each directory is followed by its subdirectories\r\n\r\n");
     agent_print("check Options:\r\n");
     agent_print("  --db-age          Output DB age in seconds\r\n");
     agent_print("  --stats           Output dir count per drive\r\n");
@@ -1511,9 +1522,13 @@ static int agent_mode_query(NcdDatabase *db, const NcdOptions *opts)
             if (i > 0) agent_print(",");
             agent_print("{\"path\":\"");
             agent_json_escape(matches[i].full_path);
-            agent_print("\",\"drive\":\"");
-            agent_print_char(matches[i].drive_letter);
-            agent_print("\"}");
+            agent_print("\"");
+            if (agent_has_drive_letter(matches[i].drive_letter)) {
+                agent_print(",\"drive\":\"");
+                agent_print_char(matches[i].drive_letter);
+                agent_print("\"");
+            }
+            agent_print("}");
         }
         agent_print("]}\r\n");
     } else {
@@ -1933,86 +1948,78 @@ static int agent_mode_tree(NcdDatabase *db, const NcdOptions *opts)
     int entry_count = 0;
     int entry_capacity = 0;
     
-    /* BFS to find all descendants using children index */
-    typedef struct { int dir; int depth; int parent_entry_idx; } QueueItem;
-    int max_queue_size = db->drives[found_drive_idx].dir_count + 1;
-    QueueItem *queue = (QueueItem *)malloc(max_queue_size * sizeof(QueueItem));
-    if (!queue) {
+    /*
+     * Depth-first pre-order walk so each directory is emitted immediately
+     * before its own descendants (children appear under their parent in the
+     * indented text output). An explicit stack holds directories still to be
+     * emitted; children are pushed in reverse so they pop in index order.
+     * Each directory is pushed at most once, so dir_count + 1 slots suffice.
+     */
+    typedef struct { int dir; int depth; int parent_entry_idx; } StackItem;
+    int max_stack_size = db->drives[found_drive_idx].dir_count + 1;
+    StackItem *stack = (StackItem *)malloc(max_stack_size * sizeof(StackItem));
+    if (!stack) {
         db_free_children_index(children_idx, db->drives[found_drive_idx].dir_count);
+        free(root_children);
         return 0;
     }
-    
-    int qhead = 0, qtail = 0;
-    queue[qtail++] = (QueueItem){found_dir_idx, 0, -1};
-    
-    while (qhead < qtail) {
-        QueueItem cur = queue[qhead++];
-        DirChildren *dc;
-        if (cur.dir == -2) {
-            DirChildren virtual_root = { root_children, root_child_count, root_child_count };
-            dc = &virtual_root;
+    int sp = 0;
+
+    {
+        const int *kids;
+        int kid_count;
+        if (found_dir_idx == -2) {
+            kids = root_children;
+            kid_count = root_child_count;
         } else {
-            dc = &children_idx[cur.dir];
+            kids = children_idx[found_dir_idx].children;
+            kid_count = children_idx[found_dir_idx].child_count;
         }
-        
-        /* Iterate children directly using index - O(child_count) instead of O(n) */
-        for (int i = 0; i < dc->child_count; i++) {
-            int child_idx = dc->children[i];
-            const char *name = drive->name_pool + drive->dirs[child_idx].name_off;
-            
-            if (entry_count >= entry_capacity) {
-                entry_capacity = entry_capacity ? entry_capacity * 2 : 64;
-                TreeEntry *new_entries = (TreeEntry *)realloc(entries, entry_capacity * sizeof(TreeEntry));
-                if (!new_entries) break;
-                entries = new_entries;
-            }
-            
-            TreeEntry *e = &entries[entry_count];
-            e->depth = cur.depth;
-            
-            /* Build full path efficiently */
-            if (cur.parent_entry_idx < 0) {
-                /* Direct child of root */
-                int len = (int)strlen(search_path);
-                memcpy(e->full_path, search_path, len + 1);
-                
-                if (len > 0 && e->full_path[len - 1] != NCD_PATH_SEP[0]) {
-                    e->full_path[len] = NCD_PATH_SEP[0];
-                    e->full_path[len + 1] = '\0';
-                    len++;
-                }
-                
-                int name_len = (int)strlen(name);
-                if (len + name_len < (int)sizeof(e->full_path) - 1) {
-                    memcpy(e->full_path + len, name, name_len + 1);
-                }
-            } else {
-                /* Child of another entry - copy parent's path */
-                TreeEntry *parent = &entries[cur.parent_entry_idx];
-                int len = (int)strlen(parent->full_path);
-                memcpy(e->full_path, parent->full_path, len + 1);
-                
-                if (len > 0 && e->full_path[len - 1] != NCD_PATH_SEP[0]) {
-                    e->full_path[len] = NCD_PATH_SEP[0];
-                    e->full_path[len + 1] = '\0';
-                    len++;
-                }
-                
-                int name_len = (int)strlen(name);
-                if (len + name_len < (int)sizeof(e->full_path) - 1) {
-                    memcpy(e->full_path + len, name, name_len + 1);
-                }
-            }
-            
-            int current_idx = entry_count++;
-            
-            if (cur.depth + 1 < opts->agent_depth) {
-                queue[qtail++] = (QueueItem){child_idx, cur.depth + 1, current_idx};
-            }
+        for (int i = kid_count - 1; i >= 0 && sp < max_stack_size; i--)
+            stack[sp++] = (StackItem){kids[i], 0, -1};
+    }
+
+    while (sp > 0) {
+        StackItem cur = stack[--sp];
+        int child_idx = cur.dir;
+        const char *name = drive->name_pool + drive->dirs[child_idx].name_off;
+
+        if (entry_count >= entry_capacity) {
+            entry_capacity = entry_capacity ? entry_capacity * 2 : 64;
+            TreeEntry *new_entries = (TreeEntry *)realloc(entries, entry_capacity * sizeof(TreeEntry));
+            if (!new_entries) break;
+            entries = new_entries;
+        }
+
+        TreeEntry *e = &entries[entry_count];
+        e->depth = cur.depth;
+
+        /* Build full path from the search root or the parent entry */
+        const char *base = (cur.parent_entry_idx < 0)
+                               ? search_path
+                               : entries[cur.parent_entry_idx].full_path;
+        int len = (int)strlen(base);
+        memcpy(e->full_path, base, len + 1);
+        if (len > 0 && e->full_path[len - 1] != NCD_PATH_SEP[0]) {
+            e->full_path[len] = NCD_PATH_SEP[0];
+            e->full_path[len + 1] = '\0';
+            len++;
+        }
+        int name_len = (int)strlen(name);
+        if (len + name_len < (int)sizeof(e->full_path) - 1) {
+            memcpy(e->full_path + len, name, name_len + 1);
+        }
+
+        int current_idx = entry_count++;
+
+        if (cur.depth + 1 < opts->agent_depth) {
+            DirChildren *dc = &children_idx[child_idx];
+            for (int i = dc->child_count - 1; i >= 0 && sp < max_stack_size; i--)
+                stack[sp++] = (StackItem){dc->children[i], cur.depth + 1, current_idx};
         }
     }
-    
-    free(queue);
+
+    free(stack);
     db_free_children_index(children_idx, drive->dir_count);
     free(root_children);
     
@@ -2148,14 +2155,20 @@ static int agent_mode_check(NcdDatabase *db, const NcdOptions *opts)
             agent_print("{\"v\":1,\"drives\":[");
             for (int i = 0; i < db->drive_count; i++) {
                 if (i > 0) agent_print(",");
-                agent_printf("{\"letter\":\"%c\",\"count\":%d}",
-                    db->drives[i].letter, db->drives[i].dir_count);
+                if (agent_has_drive_letter((char)db->drives[i].letter))
+                    agent_printf("{\"letter\":\"%c\",\"count\":%d}",
+                        db->drives[i].letter, db->drives[i].dir_count);
+                else
+                    agent_printf("{\"count\":%d}", db->drives[i].dir_count);
             }
             agent_print("]}\r\n");
         } else {
             for (int i = 0; i < db->drive_count; i++) {
                 if (i > 0) agent_print(" ");
-                agent_printf("%c:%d", db->drives[i].letter, db->drives[i].dir_count);
+                if (agent_has_drive_letter((char)db->drives[i].letter))
+                    agent_printf("%c:%d", db->drives[i].letter, db->drives[i].dir_count);
+                else
+                    agent_printf("%d", db->drives[i].dir_count);
             }
             agent_print("\r\n");
         }
@@ -2237,9 +2250,11 @@ static int agent_mode_check(NcdDatabase *db, const NcdOptions *opts)
             agent_print("\",\"drives\":[");
             for (uint32_t i = 0; i < info.drive_count; i++) {
                 if (i > 0) agent_print(",");
-                agent_printf("{\"letter\":\"%c\",\"dir_count\":%u,\"db_path\":\"",
-                             info.drives[i].letter,
-                             info.drives[i].dir_count);
+                if (agent_has_drive_letter((char)info.drives[i].letter))
+                    agent_printf("{\"letter\":\"%c\",", info.drives[i].letter);
+                else
+                    agent_print("{");
+                agent_printf("\"dir_count\":%u,\"db_path\":\"", info.drives[i].dir_count);
                 agent_json_escape(info.drives[i].db_path);
                 agent_print("\"}");
             }
@@ -6362,7 +6377,7 @@ int main(int argc, char *argv[])
 
     /* --------- schedule background rescan if DB is older than configured interval ---- */
     bool needs_rescan = false;
-    int rescan_interval = NCD_RESCAN_HOURS_DEFAULT;  /* default 24 hours */
+    int rescan_interval = NCD_RESCAN_HOURS_DEFAULT;  /* default: -1 (never) */
     
     /* Load configured rescan interval from metadata */
     const NcdMetadata *rescan_meta = get_metadata();   /* read-only; not freed */

@@ -84,6 +84,8 @@ On Windows, `chmod` is implemented as `error_unsupported`.
 ## Output Notes
 
 - `tree --json` emits compact entries using `"n"` for name and `"d"` for depth.
+- `tree` output (text, `--flat`, and `--json`) is depth-first: each directory is followed immediately by its subdirectories.
+- `query --json` includes `"drive"` only when the match has a drive letter (Windows drives, WSL `/mnt/<x>`); other Linux mounts omit it. `check --stats` likewise omits `"letter"` (text form prints just the count).
 - `ls --json` emits `"name"` and `"is_dir"`.
 - `mkdirs --json` buffers its output so atomic failures still produce one complete JSON document.
 

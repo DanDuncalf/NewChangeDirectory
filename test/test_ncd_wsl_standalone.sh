@@ -412,6 +412,39 @@ else
     fail "Agent output has no carriage returns" "CR found in output of: $CR_WHY"
 fi
 
+# Test 13d: agent tree output is depth-first (children follow their parent)
+echo "[TEST 13d] Agent tree output is depth-first"
+OUT=$(cd "$TESTROOT" && "$NCD" --agent:tree "$TESTROOT/Projects" --depth 2 --flat 2>/dev/null)
+DFS_OK=1
+DFS_PAIRS=0
+mapfile -t TREE_LINES <<< "$OUT"
+for ((i = 1; i < ${#TREE_LINES[@]}; i++)); do
+    line="${TREE_LINES[$i]}"
+    if [[ "$line" == */src ]]; then
+        # Each child must come immediately after its parent (alpha, alpha/src)
+        if [[ "${TREE_LINES[$((i - 1))]}" != "${line%/src}" ]]; then DFS_OK=0; break; fi
+        DFS_PAIRS=$((DFS_PAIRS + 1))
+    fi
+done
+if [[ $DFS_OK -eq 1 && $DFS_PAIRS -eq 2 ]]; then
+    pass "Agent tree output is depth-first"
+else
+    fail "Agent tree output is depth-first" "got: $(echo "$OUT" | tr '\n' ' ')"
+fi
+
+# Test 13e: JSON omits blank drive letters on mounts without one
+echo "[TEST 13e] Agent JSON omits blank drive letters"
+# tr makes NUL bytes visible: bash $(...) would otherwise drop them silently
+OUT_Q=$(cd "$TESTROOT" && "$NCD" --agent:query Downloads --json 2>/dev/null | tr '\000' '@')
+OUT_S=$(cd "$TESTROOT" && "$NCD" --agent:check --stats --json 2>/dev/null | tr '\000' '@')
+if echo "$OUT_Q$OUT_S" | grep -qE '"(drive|letter)":"[ @]?"'; then
+    fail "Agent JSON omits blank drive letters" "query: $OUT_Q stats: $OUT_S"
+elif ! echo "$OUT_Q" | grep -q '"path":'; then
+    fail "Agent JSON omits blank drive letters" "no results: $OUT_Q"
+else
+    pass "Agent JSON omits blank drive letters"
+fi
+
 # Test 14: Agent ls command
 echo "[TEST 14] Agent ls command"
 ncd_run --agent ls "$TESTROOT" --depth 1

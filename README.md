@@ -1,517 +1,249 @@
-# NewChangeDirectory (NCD)
+# NCD — NewChangeDirectory
 
-A cross-platform command-line directory navigation tool inspired by the classic Norton Commander CD command. NCD maintains a database of directory paths and provides fast, fuzzy search-based navigation with an interactive TUI.
+**Jump anywhere in your filesystem in a few keystrokes. Built for humans at the prompt and for AI coding agents.**
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-blue.svg)
+NCD is a modern take on the MS-DOS-era **Norton Change Directory**: it indexes every directory on your drives into a compact binary database, so `ncd tests` takes you straight to the folder you meant instead of a chain of `cd ../../..` and tab-guessing. The same index is exposed through a deterministic `--agent:` interface, so coding agents can find and manage directories with one cheap call instead of repeated `find` / `ls` sweeps.
 
-## Features
+Written in C11. Runs on Windows (x64, ARM64) and Linux (x64, ARM64, RISC-V), including WSL.
 
-- **Fast Directory Search** - Search across your entire filesystem using a pre-built binary database
-- **Interactive TUI** - Selector mode with live filtering, Navigator mode for browsing
-- **Cross-Platform** - Works on Windows (x64) and Linux (x64, including WSL)
-- **Multi-threaded Scanning** - Fast directory enumeration using parallel workers
-- **Fuzzy Matching** - Damerau-Levenshtein distance for typo-tolerant searches
-- **Smart Ranking** - Learns from your choices to prioritize frequently used directories
-- **Groups/Bookmarks** - Tag frequently used directories for quick access (supports multiple dirs per group)
-- **Directory History** - Interactive history browser with delete support
-- **Agent Mode** - LLM-friendly API for integration with AI tools
-- **Shell Tab Completion** - Bash, Zsh, and PowerShell completion support
-- **Optional Service** - Resident state service for faster startup (shared memory)
+![NCD selector: search for "src", type "acme" to filter, Enter to jump](assets/screenshots/ncd-selector.png)
 
-## Download & Install (No Build Required)
+---
 
-Pre-built packages for all platforms are available on the [GitHub Releases](https://github.com/DanDuncalf/NewChangeDirectory/releases) page. Each package includes the NCD binary, service binary, wrapper scripts, install scripts, shell completions, and the optional MCP server.
+## Why NCD?
 
-### Windows
+### For humans: type a fragment, land in the directory
 
-1. Download `NCD-<version>-windows-x64.zip` from the latest release
-2. Extract the ZIP to a temporary folder (e.g. `%TEMP%\NCD`)
-3. Run `install.bat` to install NCD and add it to PATH (or [install manually](#manual-installation))
+- **Search by fragment.** `ncd downloads`, `ncd down*`, or `ncd -z donloads` (typo-tolerant).
+- **Chain fragments.** `ncd contoso/2026` matches `.../clients/contoso/reports/2026`. The parts must appear in order, but the levels between them can be skipped.
+- **Pick from a live list.** When several directories match, an interactive selector opens. Start typing to filter it, then press Enter.
+- **Browse when you don't know the name.** `ncd .` opens a two-pane navigator with the siblings of the current directory above and its children below.
+- **It learns.** The directory you pick for a search moves to the top the next time you run that search.
+- **Bookmarks and history.** `ncd -g:@proj` tags the current directory, and `ncd @proj` jumps back to it. `ncd -0` ping-pongs between your last two directories.
 
-`install.bat` asks for the install scope:
+### For AI agents: one call, structured answer
 
-| Choice | Binaries and wrappers | PATH | Data |
-|--------|-----------------------|------|------|
-| `[1] All users` (default) | `C:\Program Files\NCD\bin` | Machine | `C:\ProgramData\NCD` |
-| `[2] Current user` | `%LOCALAPPDATA%\NCD\bin` | User | `%LOCALAPPDATA%\NCD` |
+Agents that explore a filesystem with `find`, `ls -R` and `tree` waste tokens on output they then have to parse. `ncd --agent:<cmd>` answers from the index with compact text or `--json`, uses stable exit codes, and never opens an interactive UI:
 
-The all-users install requests Administrator privileges. Binaries and data are kept in separate directories; only the binary directory goes on PATH.
-
-```batch
-# Extract, then install
-install.bat
+```bash
+ncd --agent:query tests --json --limit 5        # where are the "tests" dirs?
+ncd --agent:tree ~/projects/acme-api --depth 2  # structure from the index, no disk walk
+ncd --agent:check ~/projects/infra/terraform    # EXISTS / NOT_FOUND + exit code
+ncd --agent:mkdir ~/projects/acme-api/src/routes --json
 ```
 
-### Manual Installation
+There is also an optional **MCP server** (`mcp_server/`) that exposes these commands as tools to MCP clients such as Claude Desktop.
 
-Copy the binaries and wrappers into one directory, then add that directory
-to the system PATH (`System Properties > Environment Variables`):
+### Companion: LOC for files
 
-```batch
-set DEST=C:\Program Files\NCD\bin
-mkdir "%DEST%"
-copy NewChangeDirectory.exe "%DEST%"
-copy NCDService.exe "%DEST%"
-copy ncd.bat "%DEST%"
-copy ncd_service.bat "%DEST%"
-```
+NCD works at the **directory** level. Its sibling project **[LOC](https://github.com/DanDuncalf/loc)** targets the **file** level: line counting and code search today, with an agent-facing interface for indexed file, symbol and text lookup in development. NCD finds *where* to work, and LOC finds *what* to read once you are there.
 
-Keep `ncd.bat` and `NewChangeDirectory.exe` in the same directory: the wrapper
-launches the executable by name. Data stays in `C:\ProgramData\NCD`.
+---
 
-### Windows ARM64
+## Quick start
 
-Same steps, download `NCD-<version>-windows-arm64.zip` instead.
+### 1. Install a release package
 
-### Linux (x64, ARM64, RISC-V)
+Download the archive for your platform from [Releases](https://github.com/DanDuncalf/NewChangeDirectory/releases).
 
-1. Download the appropriate archive for your architecture:
-   - `NCD-<version>-linux-x64.tar.gz` — Intel/AMD 64-bit
-   - `NCD-<version>-linux-arm64.tar.gz` — ARM 64-bit (e.g. Raspberry Pi)
-   - `NCD-<version>-linux-riscv64.tar.gz` — RISC-V 64-bit
-2. Extract and run the install script:
+**Linux / WSL** (`linux-x64`, `linux-arm64`, `linux-riscv64`):
 
 ```bash
 tar -xzf NCD-<version>-linux-x64.tar.gz
 cd NCD-<version>-linux-x64
-sudo ./install.sh      # Installs to /usr/local/bin
-```
-
-Or install to a custom location:
-```bash
-./install.sh ~/.local/bin
-```
-
-After installation, add the ncd shell function to your `~/.bashrc`:
-```bash
-echo 'ncd() { source /usr/local/bin/ncd "$@"; }' >> ~/.bashrc
+sudo ./install.sh            # → /usr/local/bin   (or: ./install.sh ~/.local/bin)
 source ~/.bashrc
 ```
 
-### Verify It Works
+**Windows** (`windows-x64`, `windows-arm64`): extract the ZIP and run `install.bat`. It asks for a scope:
+
+| Choice | Binaries + wrappers | PATH | Data |
+|---|---|---|---|
+| `[1] All users` (default, needs Admin) | `%ProgramFiles%\NCD\bin` | Machine | `%ProgramData%\NCD` |
+| `[2] Current user` | `%LOCALAPPDATA%\NCD\bin` | User | `%LOCALAPPDATA%\NCD` |
+
+### 2. Shell integration (required for `cd` to stick)
+
+A child process can't change its parent shell's working directory. NCD gets around this by having the binary (`NewChangeDirectory`) write the chosen path to a small result file (`ncd_result.sh` in `$XDG_RUNTIME_DIR` or `/tmp`; `%TEMP%\ncd_result.bat` on Windows). A wrapper, which runs in your shell, then reads that file and performs the `cd`.
+
+| Shell | Wrapper | Setup |
+|---|---|---|
+| **bash** (Linux, WSL) | `ncd`, a script that must be **sourced** | `install.sh` adds this to `~/.bashrc`: `ncd() { source /usr/local/bin/ncd "$@"; }` |
+| **CMD** (Windows) | `ncd.bat` | On `PATH` after `install.bat`; keep it next to `NewChangeDirectory.exe` |
+
+Tab completion (it uses `--agent:complete`) is available for bash, zsh and PowerShell:
 
 ```bash
-ncd --version
-ncd --help
+source completions/ncd.bash                   # bash (install.sh installs it system-wide)
+fpath+=(/path/to/completions); autoload -U compinit && compinit   # zsh: uses completions/_ncd
+. /path/to/completions/ncd.ps1                # PowerShell: add to $PROFILE
 ```
 
-### What's in a Package?
+> Only bash and CMD ship a wrapper that changes directory. The zsh and PowerShell scripts provide completion only.
 
-| File | Purpose |
-|------|---------|
-| `NewChangeDirectory` / `.exe` | The main NCD binary |
-| `NCDService` / `.exe` | Optional resident service (shared memory cache) |
-| `ncd` / `ncd.bat` | Shell wrapper (needed for `cd` to work from your shell) |
-| `ncd_service` / `ncd_service.bat` | Service launcher script |
-| `install.bat` / `install.sh` | One-command installer (PATH setup, startup, etc.) |
-| `update-path.ps1` | PATH helper used by `install.bat` (Windows) |
-| `completions/` | Tab-completion scripts for Bash, Zsh, PowerShell |
-| `mcp_server/` | Optional MCP server for LLM integration (Claude, etc.) |
-| `README.md` | This file |
-
-### Where NCD Installs
-
-Only the binary directory goes on `PATH`; databases, metadata and the service
-log are always kept outside it.
-
-| Scope | Binaries and wrappers | Data |
-|-------|-----------------------|------|
-| Windows, all users (default) | `C:\Program Files\NCD\bin` | `C:\ProgramData\NCD` |
-| Windows, current user | `%LOCALAPPDATA%\NCD\bin` | `%LOCALAPPDATA%\NCD` |
-| Linux | `/usr/local/bin` (or `install.sh <dir>`) | `/var/lib/ncd` (per-user: `~/.local/share/ncd`) |
-
-## Building from Source
-
-If you prefer to build from source instead of downloading a pre-built package:
-
-### Windows (MSVC)
-
-```batch
-build.bat
-```
-
-Requires Visual Studio 2019/2022 with C11 support.
-
-### Windows (MinGW)
-
-```batch
-make
-```
-
-### Linux (GCC/Clang)
+### 3. Build the index and go
 
 ```bash
-./build.sh
-# Or with Clang:
-CC=clang ./build.sh
+ncd -r              # scan all drives / mounted filesystems (multi-threaded)
+ncd downloads       # jump
+ncd .               # browse
+ncd -v              # version
 ```
 
-## Usage
+Scans run one worker thread per drive or mount. Automatic rescans are off by default. To turn them on, set **Auto-rescan hours** (1–168) in `ncd -c`. NCD then starts a background rescan after a successful jump whenever the index is older than that.
 
-**Important:** NCD requires a wrapper script because a child process cannot change the working directory of its parent shell.
+### Build from source
 
-### Windows
-Use `ncd.bat` (not the `.exe` directly):
-```batch
-ncd downloads
-ncd scott\downloads
-```
-
-### Linux
-Source the wrapper or use a shell function:
-```bash
-source ncd
-cd downloads
-```
-
-Or add to your `.bashrc`:
-```bash
-ncd() { source /path/to/ncd "$@"; }
-```
-
-### Commands
+The build scripts compile `src/` together with a sibling platform library at `../shared` (`platform.c`, `strbuilder.c`, `common.c`). Check that repository out next to this one first.
 
 ```bash
-ncd <search>              # Search for a directory
-ncd -r                    # Rescan all drives
-ncd -r:c                   # Rescan drive C only
-ncd -r <path>              # Rescan a specific directory
-ncd -r .                   # Rescan from current directory
-ncd -r <path>              # Rescan a specific directory
-ncd -r .                   # Rescan from current directory
-ncd -i <search>           # Include hidden directories
-ncd -s                    # Include system directories
-ncd -a                    # Include all (hidden + system)
-ncd -z <search>           # Fuzzy matching
-ncd .                     # Navigator mode (browse from current dir)
-ncd @home                 # Jump to bookmarked group
-ncd -g:@home              # Add current directory to group
-ncd -G:@home             # Remove current directory from group
-ncd -g:l                   # List all groups
-ncd -0                    # Ping-pong between last two directories
-ncd -h                    # Browse history interactively (Del to remove)
-ncd -h:l                   # List directory history
-ncd -h:c                   # Clear all history
-ncd -h:c3                  # Remove history entry #3
-ncd -f                    # Show frequent searches
-ncd -f:c                   # Clear frequent searches
-ncd -x:<pattern>          # Add exclusion pattern
-ncd -X:<pattern>         # Remove exclusion pattern
-ncd -x:l                   # List exclusion patterns
-ncd --agent:query <term>   # Agent mode (JSON output)
-ncd -?                    # Help
+./build.sh                  # Linux, GCC (CC=clang ./build.sh for Clang); also: x64 | arm64 | riscv64 | all | debug
+```
+```bat
+build.bat                   :: Windows, MSVC (auto-detects Visual Studio 2019/2022)
+make                        :: Windows, MinGW-w64
 ```
 
-### Interactive Selection
+---
 
-When multiple directories match, NCD shows an interactive list:
+## Interactive reference
 
-- **Arrow keys** - Navigate up/down
-- **Page Up/Down** - Scroll a page at a time
-- **Home/End** - Jump to first/last item
-- **Type characters** - Live filter the list (e.g., type "src" to narrow results)
-- **Backspace** - Remove last filter character
-- **Escape** - Clear filter (first press) or cancel (second press)
-- **Tab** - Enter navigator mode on selected item
-- **Enter** - Select highlighted directory
+![NCD navigator mode](assets/screenshots/ncd-navigator.png)
 
-### History Browser
+### Selector (several matches)
 
-The interactive history browser (`ncd -h`) shows recently visited directories:
+| Key | Action |
+|---|---|
+| `↑` `↓` | Move selection |
+| `PgUp` `PgDn` / `Home` `End` | Page / jump to first or last |
+| *type characters* | Live-filter the list (matches anywhere in the path) |
+| `Backspace` | Remove the last filter character |
+| `Tab` | Open the navigator on the highlighted directory |
+| `Enter` | `cd` to the highlighted directory |
+| `Esc` | Clear the filter; press again to cancel |
 
-- **Arrow keys** - Navigate
-- **Delete** - Remove entry from history
-- **Enter** - Navigate to selected directory
-- **Escape** - Cancel
+### Navigator (`ncd .`, `ncd /`, `ncd C:`, or `Tab` from the selector)
 
-## Building from Source
+| Key | Action |
+|---|---|
+| `↑` `↓` | Move to the previous / next sibling directory |
+| `→` | Enter the highlighted child |
+| `←` | Go up to the parent |
+| `Tab` | Cycle the highlighted child |
+| `Home` `End` | First / last sibling |
+| `Enter` | `cd` to the current directory |
+| `Backspace` | Return to the selector (when opened from it) |
+| `Esc` | Cancel |
 
-### Windows (MSVC)
+### History browser (`ncd -h`)
 
-```batch
-build.bat
+`↑` `↓` `PgUp` `PgDn` `Home` `End` to move, `Enter` to jump, `Del` to remove an entry, `Esc` to cancel.
+
+---
+
+## Command reference
+
+On Windows, `/x` works as an alias for `-x`, one flag at a time. Run `ncd -?` or `ncd --help` for the built-in help.
+
+| Command | What it does |
+|---|---|
+| `ncd <search>` | Find and jump. Supports `*` and `?` wildcards and `a/b` chains |
+| `ncd -i` / `-s` / `-a <search>` | Include hidden / system / all directories (flags can be bundled, e.g. `-az`) |
+| `ncd -z <search>` | Fuzzy, typo-tolerant match |
+| `ncd .` · `ncd /` · `ncd C:` | Navigator from the current directory, the filesystem root, or a drive root |
+| `ncd @<group>` | Jump to a bookmark group |
+| `ncd -g:@<name>` · `-G:@<name>` · `-g:l` | Add the current directory to a group · remove it · list groups |
+| `ncd -0` | Swap to the previous directory |
+| `ncd -1` … `-9` | Jump to history entry N (`-1` = oldest, `-9` = newest) |
+| `ncd -h` · `-h:l` · `-h:c` · `-h:c3` | Browse history · list · clear · remove entry 3 |
+| `ncd -f` · `-f:c` | Show / clear frequent searches |
+| `ncd -r` | Rescan all drives (Windows) or mounted filesystems (Linux) |
+| `ncd -r:bde` · `-r:-c` | Rescan only drives B, D, E · all drives except C |
+| `ncd -r:/` | Linux: rescan the root filesystem only (skips `/mnt/*`) |
+| `ncd -r <path>` · `-r .` | Rescan one directory subtree |
+| `ncd -x:<pat>` · `-X:<pat>` · `-x:l` | Add / remove / list exclusion patterns |
+| `ncd -c` | Edit default options interactively |
+| `ncd -t:<sec>` · `--retry:<n>` | Scan timeout · service-busy retry count |
+| `ncd -d:<path>` | Use an alternate database file |
+| `ncd -u:8` · `-u:16` | Database text encoding (UTF-8 / UTF-16) |
+| `ncd -v` | Version |
+
+### Agent mode (`--agent:<cmd>`)
+
+Agent commands print to stdout, never open the TUI, and exit `0` for success or found and `1` for not found or an error. Add `--json` for machine-readable output (each object carries `"v":1`).
+
+![NCD agent mode output](assets/screenshots/ncd-agent.png)
+
+| Command | Purpose | Key options |
+|---|---|---|
+| `query <search>` | Search the index | `--json`, `--limit N`, `--all`, `--depth` (shallowest first) |
+| `ls <path>` | List the live filesystem | `--depth N`, `--dirs-only`, `--files-only`, `--pattern <glob>`, `--json` |
+| `tree <path>` | Directory structure from the index | `--depth N` (default 3), `--flat`, `--json` |
+| `check <path>` | Path in the index? Prints `EXISTS` / `NOT_FOUND` | `--db-age`, `--stats`, `--service-status`, `--json` |
+| `complete <partial>` | Completion candidates | `--limit N` (default 20), `--json` |
+| `mkdir <path>` | Create a directory and add it to the index | `--dry-run`, `--parents-required`, `--force`, `--mode`, `--verify`, `--json` |
+| `mkdirs <spec>` | Create a tree from JSON or indented text (or `--file`, or stdin) | `--atomic`, `--dry-run`, `--stop-on-error`, `--verify`, `--json` |
+| `rmdir <path>` · `rmdirs <path>` | Remove an empty directory · a tree (requires `--force`) | `--dry-run`, `--preserve-root`, `--json` |
+| `mv <src> <dst>` | Move or rename | `--force` (empty destination only), `--json` |
+| `ln <target> <link>` | Symbolic link | `--json` |
+| `verify <path>` | Check existence, emptiness, mode, or tree shape | `--empty`, `--mode`, `--tree <spec>`, `--json` |
+| `chmod <path>` | Linux only | `--mode <octal>`, `--recursive`, `--json` |
+| `quit` | Ask the resident service to shut down | `--json` |
+| `help` | Built-in agent help | |
+
+Full flag matrix: [docs/agent_mode.md](docs/agent_mode.md).
+
+**Example `CLAUDE.md` / `AGENTS.md` snippet for your projects:**
+
+```markdown
+To locate directories, use `ncd --agent:query <name> --json --limit 10` instead of `find`.
+To see a project's layout, use `ncd --agent:tree <path> --depth 2 --flat`.
+To confirm a path exists, use `ncd --agent:check <path>` (exit code 0 = exists).
 ```
 
-Requires Visual Studio 2019/2022 with C11 support.
+**MCP server:** `pip install ./mcp_server`, then register the `ncd-mcp-server` command with your MCP client. Set `NCD_BINARY_PATH` if `NewChangeDirectory` isn't on `PATH`. The tools are `ncd_query`, `ncd_ls`, `ncd_tree`, `ncd_check`, `ncd_complete`, `ncd_mkdir`, `ncd_mkdirs`, `ncd_rmdir`, `ncd_rmdirs`, `ncd_mv`, `ncd_ln`, `ncd_verify`, `ncd_chmod` and `ncd_help`. See [mcp_server/README.md](mcp_server/README.md).
 
-### Windows (MinGW)
+---
 
-```batch
-make
+## How it works
+
+```
+ ncd (bash) / ncd.bat (CMD)              ← wrapper: runs the binary, then cd's
+        │
+ NewChangeDirectory  ──► matcher (chains, wildcards, fuzzy) + learned ranking
+        │
+  state backend ─┬─ service: NCDService keeps the index in shared memory (zero-copy)
+                 └─ standalone: loads per-drive database files from disk
+        │
+ scanner: one thread per drive/mount → ncd_<drive>.database (binary, per drive)
 ```
 
-### Linux (GCC/Clang)
+- **Compact index.** Each directory is stored as a 12-byte record (a parent index and an offset into a shared string pool), with one binary file per drive or mount (`NCDB` magic, versioned). Because the data is per drive, a single drive can be rescanned without touching the others.
+- **Optional resident service.** `NCDService` (started with `ncd_service start`, or installed as a Windows service or the systemd unit in `packaging/linux/ncd.service`) keeps the index in shared memory, so clients skip loading from disk. If the service isn't running, NCD silently falls back to standalone mode.
+- **Safe writes.** Database files are written to a temporary file and then renamed into place, keeping a `.old` backup.
+- **Where data lives.** By default the data is system-wide: `%ProgramData%\NCD` on Windows, `/var/lib/ncd` on Linux. With `--user-mode` it is per user: `%LOCALAPPDATA%\NCD` on Windows, `${XDG_DATA_HOME:-~/.local/share}/ncd` on Linux.
+- **Cross-platform.** OS-specific code sits behind a platform layer: Win32 threads and console on Windows; pthreads, termios and ANSI escape codes on Linux. Under WSL, `/mnt/<x>` mounts map to drive letters.
+
+Deeper dives: [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) · [docs/service_vs_standalone.md](docs/service_vs_standalone.md) · [AGENTS.md](AGENTS.md)
+
+---
+
+## Development
 
 ```bash
-./build.sh
-# Or with Clang:
-CC=clang ./build.sh
+python test/runner.py            # build if needed, then run all tests (Windows + Linux via WSL)
+python test/runner.py unit       # unit tests only (also: integration, --quick, --repair)
+cd test && make test             # Linux test targets (also: fuzz, bench, corruption)
 ```
 
-## Running Tests
+`python test/generate_report.py` writes `test.results`, which is checked in with each commit. CI (`.github/workflows/ci.yml`) requires zero failures and zero skips on both platforms, and pushing a `v*` tag runs the release workflow that builds the packages. See [AGENT_TESTING_GUIDE.md](AGENT_TESTING_GUIDE.md) for details.
 
-### Preferred Entry Points
-
-Use the Python harness directly:
-
-```powershell
-:: Full cross-platform report with test.results
-python test\generate_report.py
-
-:: Direct runner entry points
-python test\runner.py unit
-python test\runner.py integration
-python test\runner.py --repair
-```
-
-`test/generate_report.py` is a thin compatibility wrapper over `test/runner.py`, which is the current build-and-test engine.
-
-**What the Python harness does:**
-- Detects outdated or missing binaries and rebuilds them automatically
-- Runs Windows unit tests (`.exe`) and Linux unit tests (ELF via WSL)
-- Detects build failures and aborts with clear diagnostics
-- Writes `test.results` with build timestamps and per-test statistics
-- **Exits with code 1** if any test fails or any test is skipped
-
-**Requirements:**
-- Windows: Visual Studio 2019/2022 (for auto-build)
-- WSL: Ubuntu/Debian distro with `gcc` and `make`
-
-### CI / GitHub Actions
-
-Pushes to `master` are protected by the CI workflow (`.github/workflows/ci.yml`).  
-**No push to master is allowed unless:**
-- All Windows tests pass with zero failures and zero skips
-- All Linux tests pass with zero failures and zero skips
-- `test.results` is present and shows `OVERALL STATUS: PASS`
-
-### Releases
-
-**No release tag may be pushed until all CI jobs pass with zero failures and zero skips.**
-The Release workflow (`.github/workflows/release.yml`) builds, tests, and publishes packages.
-Every release must also bump the version number across all files (see version references below).
-
-### Quick Start - Run All Tests
-
-**Windows (complete test suite) — use the Python runner:**
-```bash
-python test/runner.py          # All tests
-python test/runner.py unit     # Unit tests only
-python test/runner.py --quick  # Skip fuzz/benchmarks
-```
-
-**Linux/WSL (complete test suite):**
-```bash
-# Build everything first
-./build.sh
-
-# Run all tests
-python test/runner.py
-
-# Or use the Makefile
-cd test && make test
-
-# Additional test targets
-make fuzz       # Fuzz testing
-make bench      # Performance benchmarks
-make corruption # Corruption handling tests
-```
-
-### test.results File
-
-`python test/generate_report.py` produces a `test.results` file in the project root.  
-**This file must be checked in with every commit.** It contains:
-- Build timestamps for all Windows and Linux binaries
-- Per-executable pass/fail/skip counts
-- Grand totals and overall PASS/FAIL status
-
-### Test Runners Reference
-
-| Command | Purpose |
-|---------|---------|
-| `python test/runner.py` | Run all tests (builds if needed) |
-| `python test/runner.py unit` | Run only unit tests |
-| `python test/runner.py integration` | Run only integration tests |
-| `python test/runner.py --quick` | Skip fuzz/benchmarks |
-| `python test/runner.py --repair` | Fix corrupted test environment |
-| `python test/generate_report.py` | Alias for `python test/runner.py` |
-
-See `AGENTS.md` and `AGENT_TESTING_GUIDE.md` for complete testing documentation.
-
-## Architecture
-
-NCD is written in C11 and organized into modules:
-
-| Module | Purpose |
-|--------|---------|
-| `main.c` | CLI parsing, orchestration, heuristics |
-| `database.c` | Binary DB load/save, groups, config, history |
-| `scanner.c` | Multi-threaded directory scanning |
-| `matcher.c` | Search matching with fuzzy support |
-| `ui.c` | Interactive TUI (selector + navigator + history) |
-| `platform.c` | Platform abstraction (delegates to shared lib) |
-
-The project uses a shared platform abstraction library located at `../shared/` which provides cross-platform utilities for filesystem, console I/O, and threading.
-
-## Agent Mode
-
-NCD includes an agent mode for LLM integration:
-
-```bash
-ncd --agent:query downloads --json --limit 10
-ncd --agent:ls /home/user --depth 2 --json
-ncd --agent:tree /home/user --depth 3 --json
-ncd --agent:check /home/user/projects
-ncd --agent:check --db-age
-ncd --agent:check --stats
-ncd --agent:check --service-status
-ncd --agent:complete dow              # Shell tab-completion candidates
-ncd --agent:mkdir <path>              # Create directory and parents if needed
-ncd --agent:mkdirs <content>          # Create directory tree from JSON/flat format
-ncd --agent:rmdir <path> [--force]    # Remove empty directory
-ncd --agent:rmdirs <path> --force     # Remove directory tree
-ncd --agent:mv <src> <dst> [--force]  # Move/rename directory
-ncd --agent:ln <target> <link>        # Create symbolic link
-ncd --agent:verify <path> [--empty]   # Verify directory properties
-ncd --agent:chmod <path> --mode 0755  # Change permissions (Linux only)
-ncd --agent:help                      # Show all agent commands
-```
-
-See [docs/agent_mode.md](docs/agent_mode.md) for the current command/flag matrix, including the implemented filesystem-mutation flags such as `--dry-run`, `--atomic`, `--parents-required`, `--stop-on-error`, `--tree`, and `--recursive`.
-
-Exit codes:
-- `0` - Success / Found
-- `1` - Not found / Error
-
-## Tab Completion
-
-NCD supports shell tab-completion for directory names:
-
-### Bash
-```bash
-source completions/ncd.bash
-# or if installed via deploy.sh, completions are auto-loaded
-ncd dow<Tab>  # Completes to "downloads", "documents", etc.
-ncd @h<Tab>   # Completes to "@home" group
-```
-
-### Zsh
-```zsh
-# Add completions directory to fpath, then run compinit
-fpath+=(/path/to/completions)
-autoload -U compinit && compinit
-```
-
-### PowerShell
-```powershell
-. /path/to/completions/ncd.ps1
-ncd dow<Tab>  # Shows matching directory names
-```
-
-## Optional Service Mode
-
-NCD can run with an optional resident service (`NCDService.exe` on Windows, `ncd_service` on Linux) that keeps state hot in memory using shared memory. This provides faster startup times for repeated use.
-
-### Starting the Service
-
-```bash
-# Windows - daemon mode (background process, starts at logon if in Startup)
-ncd_service.bat start
-
-# Windows - install as proper Windows service (auto-start on boot, requires Admin)
-ncd_service.bat install
-
-# Windows - uninstall Windows service
-ncd_service.bat uninstall
-
-# Linux
-ncd_service start
-```
-
-**On Windows**, there are two ways to run the service:
-
-1. **Daemon mode** (`start`) — Runs as a background process. Use `install.bat` to add it to your Startup folder so it starts when you log in. No Administrator required.
-2. **Windows Service mode** (`install`) — Registers with the Service Control Manager (SCM) as `SERVICE_AUTO_START`. Starts automatically at **system boot**, even before any user logs in. Requires Administrator privileges.
-
-**On Linux**, use the provided systemd service unit (`packaging/linux/ncd.service`) via:
-```bash
-sudo cp packaging/linux/ncd.service /etc/systemd/system/
-sudo systemctl enable ncd
-sudo systemctl start ncd
-```
-
-When the service is running, NCD automatically connects to it. If the service is not available, NCD falls back to standalone mode (loading from disk).
-
-### Initializing the Database on First Start
-
-If no metadata file exists (first-time use), the service can initialize the database by scanning your drives before becoming available:
-
-```bash
-# Initialize by scanning all drives on first start
-ncd_service start -init
-
-# Initialize by scanning specific drives only
-ncd_service start -init C,D,E
-```
-
-The `-init` option blocks startup until the scan is complete, preventing clients from attempting to use NCD before the database is ready. If a metadata file already exists, `-init` performs a forced rescan of the specified drives (or all drives) on startup.
-
-## Database Storage
-
-These directories hold **data only** (databases, metadata, service log). The
-binaries and wrapper scripts live in the install directory listed under
-[Where NCD Installs](#where-ncd-installs) — currently
-`C:\Program Files\NCD\bin` for an all-users Windows install.
-
-### Per-User Storage (`--user-mode`)
-
-**Windows:**
-- Per-drive databases: `%LOCALAPPDATA%\NCD\ncd_X.database`
-- Metadata: `%LOCALAPPDATA%\NCD\ncd.metadata`
-- Service log: `%LOCALAPPDATA%\NCD\ncd_service.log`
-
-**Linux:**
-- Per-mount databases: `${XDG_DATA_HOME:-$HOME/.local/share}/ncd/ncd_XX.database`
-- Metadata: `${XDG_DATA_HOME:-$HOME/.local/share}/ncd/ncd.metadata`
-- Service log: `${XDG_DATA_HOME:-$HOME/.local/share}/ncd/ncd_service.log`
-
-### System-Wide Storage (default)
-
-**System-wide mode is now the default.** The service uses shared locations
-accessible to all users on the machine:
-
-**Windows:**
-- Per-drive databases: `C:\ProgramData\NCD\ncd_X.database`
-- Metadata: `C:\ProgramData\NCD\ncd.metadata`
-- Service log: `C:\ProgramData\NCD\ncd_service.log`
-
-**Linux:**
-- Per-mount databases: `/var/lib/ncd/ncd_XX.database`
-- Metadata: `/var/lib/ncd/ncd.metadata`
-- Service log: `/var/lib/ncd/ncd_service.log`
-
-When started with `--user-mode`, the service stores data in per-user local
-directories instead. System mode uses fixed IPC and shared memory names (without
-user SID/UID) with relaxed permissions so all local users can connect to a
-single service instance. The service must run with administrator/root privileges
-to write to shared directories. Clients do not need elevation: an ordinary
-`ncd <search>` process connects to the elevated system service. Use
-`ncd --user-mode <search>` only to select a separately running per-user service.
+README screenshots are generated by `scripts/screenshots/capture.sh`. It drives the real binary in tmux against a throwaway demo tree and renders the result with `render_ansi.py`. It needs tmux and Python with Pillow.
 
 ## License
 
-MIT License - See LICENSE file for details.
-
-## Documentation
-
-Additional documentation is available in the `docs/` directory:
-
-- **[docs/agent_mode.md](docs/agent_mode.md)** - Agent mode command and flag reference
-- **[docs/architecture/](docs/architecture/)** - Technical architecture docs
-- **[docs/history/](docs/history/)** - Project history and lessons learned
-- **[AGENTS.md](AGENTS.md)** - Comprehensive technical documentation for developers
+MIT © 2026 Threadbull LLC. See [LICENSE](LICENSE).
 
 ## Credits
 
-Inspired by the classic Norton Commander (Norton Utilities) CD command.
+Inspired by **Norton Change Directory (NCD)** from Peter Norton's Norton Utilities for MS-DOS.

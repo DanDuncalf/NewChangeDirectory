@@ -16,7 +16,7 @@ dependencies = [
 ncd-mcp-server = "ncd_mcp_server:main"
 
 [tool.hatch.version]
-path = "mcp_server/_version.py"
+path = "_version.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["ncd_mcp_server.py"]

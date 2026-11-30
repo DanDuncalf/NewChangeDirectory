@@ -1,6 +1,6 @@
 # NCD MCP Server
 
-A [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server for [NewChangeDirectory (NCD)](https://github.com/NewChangeDirectory/NCD). It exposes NCD's Agent Mode as MCP tools, enabling LLM clients such as Claude Desktop to query, browse, and manipulate directories through NCD.
+A [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server for [NewChangeDirectory (NCD)](https://github.com/DanDuncalf/NewChangeDirectory). It exposes NCD's Agent Mode as MCP tools, enabling LLM clients such as Claude Desktop to query, browse, and manipulate directories through NCD.
 
 ## Installation
 
@@ -64,7 +64,7 @@ Add the server to your Claude Desktop configuration file:
 ## Development
 
 ```bash
-cd mcp
+cd mcp_server
 pip install -e .
 ncd-mcp-server
 ```
